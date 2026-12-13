@@ -162,13 +162,15 @@
   .reg-inner { max-width: 36rem; }
   html.reg-open .reg { transform: none; visibility: visible; }
   html.reg-open body { overflow: hidden; }
-  html.reg-open .copy { opacity: 0; transform: translateX(-2.5rem); visibility: hidden; }
-  html.reg-open .venue { opacity: 0; visibility: hidden; }
+  /* One continuous slide: the text travels off the left edge, the church follows it into the left half,
+     and the form arrives from the right, all on the same curve. The date box is simply covered by the form. */
+  html.reg-open .copy { transform: translateX(calc(-50vw - 4rem)); visibility: hidden; }
+  html.reg-open .venue { visibility: hidden; }
   html.reg-open #church { transform: translateX(var(--reg-shift, 0px)); }
-  html.reg-moving .reg { transition: transform .8s cubic-bezier(.7, 0, .2, 1), visibility .8s; }
-  html.reg-moving .copy { transition: opacity .45s ease, transform .8s cubic-bezier(.7, 0, .2, 1), visibility .8s; }
-  html.reg-moving .venue { transition: opacity .45s ease, visibility .8s; }
-  html.reg-moving #church { transition: transform .8s cubic-bezier(.7, 0, .2, 1); }
+  html { --slide: 1.1s cubic-bezier(.76, 0, .24, 1); }
+  html.reg-moving .reg, html.reg-moving .copy { transition: transform var(--slide), visibility 1.1s; will-change: transform; }
+  html.reg-moving .venue { transition: visibility 1.1s; }
+  html.reg-moving #church { transition: transform var(--slide); will-change: transform; }
 
   .reg-close {
     display: inline-flex; align-items: center; gap: 0.5rem; padding: 0; background: none; border: 0;
@@ -514,7 +516,7 @@
       html.classList.add('reg-moving');
       void html.offsetWidth;                       // start the transitions from where things are now
       clearTimeout(setReg.t);
-      setReg.t = setTimeout(() => html.classList.remove('reg-moving'), 850);
+      setReg.t = setTimeout(() => html.classList.remove('reg-moving'), 1150);
     }
     html.classList.toggle('reg-open', open);
     regPanel.setAttribute('aria-hidden', String(!open));
@@ -993,7 +995,9 @@
 
   let visible = true, drewStill = false;
   function frame(now) {
-    if (grid && visible && (!reduceMotion || !drewStill)) { draw(now); drewStill = true; }
+    // While the page slides, hold the church still so the browser only has to move it.
+    const sliding = document.documentElement.classList.contains('reg-moving');
+    if (grid && visible && !sliding && (!reduceMotion || !drewStill)) { draw(now); drewStill = true; }
     requestAnimationFrame(frame);
   }
 
