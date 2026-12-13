@@ -144,12 +144,13 @@
   .venue span { display: block; color: var(--muted); }
 
   /* The pointer becomes a ring of characters (mouse and trackpad only) */
-  #ring { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1000; }
+  #ring { position: fixed; left: 0; top: 0; width: 80px; height: 80px; pointer-events: none; z-index: 1000; will-change: transform; visibility: hidden; }
   html.ring-cursor, html.ring-cursor * { cursor: none !important; }
 
   /* Church */
   .stage { position: absolute; inset: 0; overflow: hidden; }
   #church { position: absolute; left: 0; top: clamp(1.5rem, 4vh, 3rem); display: block; width: 100%; }
+  #glow { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; visibility: hidden; }   /* the cursor's glow, redrawn every frame */
 
 
   /* Registration: Register glides the church to the left and slides this panel in from the right. */
@@ -342,6 +343,7 @@
 
     <div class="stage" id="stage">
       <canvas id="church" role="img" aria-label="The church at Wayland Town Center, drawn in text characters"></canvas>
+      <canvas id="glow" aria-hidden="true"></canvas>
       <p class="venue" id="venue"><b>February 2027, date coming soon</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
     </div>
   </main>
@@ -903,9 +905,11 @@
     gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     setFont(gctx); gctx.fillStyle = `rgb(${WHITE})`;
     for (let y = 0; y < drawRows; y++) for (let x = 0; x < cols; x++) paintCell(x, y);
-    hov = document.createElement('canvas');
+    hov = document.getElementById('glow');
     hov.width = Math.ceil((2 * HOVER_R * 1.7 + 4) * cellW * dpr); hov.height = Math.ceil((2 * HOVER_R + 4) * cellH * dpr);
+    hov.style.width = hov.width / dpr + 'px'; hov.style.height = hov.height / dpr + 'px';
     hctx = hov.getContext('2d');
+    hotCells = []; hotAt = 0;
     placeLabels();
   }
 
@@ -1027,32 +1031,51 @@
     }
   }
 
-  function drawHover() {
-    // Near the cursor, characters warm to orange and some flicker.
+  // Near the cursor, characters warm to orange and some flicker. This draws on its own small canvas
+  // that follows the cursor every frame, so the glow keeps up while the church itself redraws less often.
+  let hotCells = [], hotAt = 0, glowShown = false;
+  function drawHover(now) {
+    const on = mouse.inside && grid && !revealing && !reduceMotion && !html.classList.contains('reg-moving');
+    if (!on) { if (glowShown) { hov.style.visibility = 'hidden'; glowShown = false; } return; }
     const R = HOVER_R, cx = (mouse.x - offX) / cellW, cy = mouse.y / cellH;
     const bx = Math.floor(cx - R * 1.7 - 2), by = Math.floor(cy - R - 2);    // patch origin, in cells
     const px = offX + bx * cellW, py = by * cellH;                           // and in CSS pixels
+    const sx = Math.round(px * dpr), sy = Math.round(py * dpr);
     hctx.setTransform(1, 0, 0, 1, 0, 0);
     hctx.globalCompositeOperation = 'copy';
-    hctx.drawImage(glow, Math.round(px * dpr), Math.round(py * dpr), hov.width, hov.height, 0, 0, hov.width, hov.height);
+    hctx.drawImage(glow, sx, sy, hov.width, hov.height, 0, 0, hov.width, hov.height);
     hctx.globalCompositeOperation = 'source-in';
     hctx.fillStyle = `rgb(${ORANGE})`; hctx.fillRect(0, 0, hov.width, hov.height);
     hctx.globalCompositeOperation = 'destination-in';
-    hctx.setTransform(R * 1.7 * cellW * dpr, 0, 0, R * cellH * dpr, (mouse.x - px) * dpr, (mouse.y - py) * dpr);
+    hctx.setTransform(R * 1.7 * cellW * dpr, 0, 0, R * cellH * dpr, mouse.x * dpr - sx, mouse.y * dpr - sy);
     const g = hctx.createRadialGradient(0, 0, 0, 0, 0, 1);
     g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.97, 'rgba(0,0,0,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     hctx.fillStyle = g; hctx.fillRect(-2, -2, 4, 4);
     hctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(hov, Math.round(px * dpr) / dpr, Math.round(py * dpr) / dpr, hov.width / dpr, hov.height / dpr);
-    for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(drawRows - 1, Math.ceil(cy + R)); y++) {
-      for (let x = Math.max(0, Math.floor(cx - R * 1.7)); x <= Math.min(grid.cols - 1, Math.ceil(cx + R * 1.7)); x++) {
-        const i = y * grid.cols + x;
-        if (!shown[i]) continue;
-        const d = Math.hypot((x - cx) / 1.7, y - cy) / R;
-        if (d > 1 || Math.random() >= (1 - d) * 0.35) continue;
-        stamp(x, y, glitch(), HOT[Math.min(3, (d * 4) | 0)]);
+    // Flickering characters: picked afresh 30 times a second, drawn wherever the patch is.
+    if (now - hotAt > 33) {
+      hotAt = now; hotCells = [];
+      for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(drawRows - 1, Math.ceil(cy + R)); y++) {
+        for (let x = Math.max(0, Math.floor(cx - R * 1.7)); x <= Math.min(grid.cols - 1, Math.ceil(cx + R * 1.7)); x++) {
+          if (!shown[y * grid.cols + x]) continue;
+          const d = Math.hypot((x - cx) / 1.7, y - cy) / R;
+          if (d > 1 || Math.random() >= (1 - d) * 0.35) continue;
+          hotCells.push(x, y, glitch(), HOT[Math.min(3, (d * 4) | 0)]);
+        }
       }
     }
+    hctx.setTransform(dpr, 0, 0, dpr, -sx, -sy);
+    setFont(hctx);
+    for (let n = 0; n < hotCells.length; n += 4) {
+      const x = hotCells[n], y = hotCells[n + 1], qx = offX + x * cellW, qy = y * cellH;
+      if (Math.hypot((x - cx) / 1.7, y - cy) > R) continue;
+      hctx.fillStyle = BG; hctx.fillRect(qx, qy, cellW + 0.4, cellH + 0.4);
+      hctx.fillStyle = hotCells[n + 3]; hctx.fillText(hotCells[n + 2], qx, qy);
+    }
+    // Put the patch over the church, wherever the church is drawn (it shifts when a panel is open).
+    const r = canvas.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    hov.style.transform = `translate3d(${r.left - st.left + sx / dpr}px, ${r.top - st.top + sy / dpr}px, 0)`;
+    if (!glowShown) { hov.style.visibility = 'visible'; glowShown = true; }
   }
 
   function draw(now) {
@@ -1083,12 +1106,11 @@
     setFont(ctx);
     drawScan(now);
     drawSparks();
-    if (mouse.inside) drawHover();
     drawDrift();
   }
 
   let visible = true, drewStill = false, lastDraw = 0;
-  const FRAME_MS = 1000 / 30;     // the flicker reads the same at 30 fps and costs a quarter of 120
+  const FRAME_MS = 1000 / 60;     // smooth enough for the drifting characters, half the work of 120
   function frame(now) {
     const covered = html.classList.contains('reg-open') && isStacked() && !html.classList.contains('reg-moving');
     const due = revealing || now - lastDraw >= FRAME_MS - 4;
@@ -1096,6 +1118,7 @@
       k = lastDraw ? Math.min(6, (now - lastDraw) / (1000 / 120)) : 1;
       draw(now); drewStill = true; lastDraw = now;
     }
+    if (hov) drawHover(now);
     requestAnimationFrame(frame);
   }
 
@@ -1112,38 +1135,45 @@
   const fine = matchMedia('(pointer: fine)').matches;
   const RING_N = 12, ringChars = Array.from({ length: RING_N }, glitch);
   let ringOn = false, rx = -100, ry = -100, rr = 12, overLink = false, pressed = false;
+  // The ring is drawn on a small canvas that moves with a transform, so following the mouse costs
+  // the compositor almost nothing and never waits on the church's drawing.
+  const RING_BOX = 80;
   function sizeRing() {
     const d = Math.min(devicePixelRatio || 1, 2);
-    ring.width = innerWidth * d; ring.height = innerHeight * d;
+    ring.width = RING_BOX * d; ring.height = RING_BOX * d;
     rctx.setTransform(d, 0, 0, d, 0, 0);
     rctx.font = `500 11px ${MONO}`; rctx.textAlign = 'center'; rctx.textBaseline = 'middle';
   }
-  let ringBox = null;
+  let ringShown = false;
+  const placeRing = () => { ring.style.transform = `translate3d(${rx - RING_BOX / 2}px, ${ry - RING_BOX / 2}px, 0)`; };
   function drawRing(now) {
-    if (ringBox) { rctx.clearRect(ringBox[0], ringBox[1], ringBox[2], ringBox[2]); ringBox = null; }
+    if (ringOn !== ringShown) { ring.style.visibility = ringOn ? 'visible' : 'hidden'; ringShown = ringOn; }
     if (ringOn) {
+      rctx.clearRect(0, 0, RING_BOX, RING_BOX);
       rr += ((overLink ? 21 : 12) * (pressed ? 0.7 : 1) - rr) * 0.3;
-      const turn = reduceMotion ? 0 : now * (overLink ? 0.003 : 0.0012);
+      const turn = reduceMotion ? 0 : now * (overLink ? 0.003 : 0.0012), c = RING_BOX / 2;
       rctx.fillStyle = `rgb(${ORANGE})`;
       for (let k = 0; k < RING_N; k++) {
         if (!reduceMotion && Math.random() < 0.03) ringChars[k] = glitch();
         const a = turn + k / RING_N * 6.2832;
-        rctx.fillText(ringChars[k], rx + Math.cos(a) * rr, ry + Math.sin(a) * rr);
+        rctx.fillText(ringChars[k], c + Math.cos(a) * rr, c + Math.sin(a) * rr);
       }
-      rctx.fillRect(rx - 1.5, ry - 1.5, 3, 3);
-      const m = rr + 12;
-      ringBox = [rx - m, ry - m, 2 * m];
+      rctx.fillRect(c - 1.5, c - 1.5, 3, 3);
     }
     requestAnimationFrame(drawRing);
   }
   if (fine) {
     document.documentElement.classList.add('ring-cursor');
-    sizeRing(); addEventListener('resize', sizeRing);
+    sizeRing();
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
-      rx = e.clientX; ry = e.clientY;
-      ringOn = !e.target.closest('input[type=text], input[type=email], textarea');
-      overLink = !!e.target.closest('a, button, label');
+      // Aim a little ahead with the browser's own prediction, so the ring doesn't trail the mouse.
+      const ahead = e.getPredictedEvents ? e.getPredictedEvents() : [];
+      const at = ahead.length ? ahead[0] : e;
+      rx = at.clientX; ry = at.clientY; placeRing();
+      const el = e.target instanceof Element ? e.target : null;
+      ringOn = !(el && el.closest('input[type=text], input[type=email], textarea'));
+      overLink = !!(el && el.closest('a, button, label'));
     });
     addEventListener('pointerdown', () => { pressed = true; });
     addEventListener('pointerup', () => { pressed = false; });
