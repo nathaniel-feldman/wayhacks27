@@ -105,14 +105,14 @@
     font-size: 0.98rem;
   }
   .facts dt, .facts dd { margin: 0; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
-  .facts dt { color: var(--muted); font-family: var(--mono); font-size: 0.85rem; padding-top: 0.8rem; }
+  .facts dt { color: var(--muted); }
 
   /* Church */
   .stage { grid-area: stage; position: relative; padding-top: clamp(1.5rem, 4vh, 3rem); overflow: hidden; }
   #church { display: block; width: 100%; }
   .note {
     position: absolute; right: 0; display: flex; align-items: center; gap: 0.5rem;
-    font-family: var(--mono); font-size: 0.75rem; color: var(--text);
+    font-size: 0.8rem; color: var(--text); font-variant-numeric: tabular-nums;
     transform: translateY(-50%); pointer-events: none;
     opacity: 0; transition: opacity .6s ease;
   }
@@ -131,7 +131,7 @@
     .nav-links { display: none; }
     .stage { margin-top: 1rem; }
     .facts { margin-top: 0; }
-    .note { font-size: 0.68rem; }
+    .note { font-size: 0.72rem; }
   }
   @media (max-width: 420px) {
     .cta { flex: 1 0 100%; justify-content: space-between; }
@@ -363,23 +363,31 @@
 
   let img = null, grid = null;
   let cellW, cellH, fontPx, offX, drawRows, dpr;
-  let still = null;               // the finished drawing, kept on an offscreen canvas
-  let startTime = 0, revealing = true, dirty = true;
+  let still = null, sctx = null;  // the resting drawing, kept on an offscreen canvas
+  let shown = null;               // which cells are drawn right now
+  let edge = [], edgeAt = 0;      // cells in the fading edge, which slowly crumble and re-form
+  let sparks = [];                // characters flickering somewhere on the building
+  let startTime = 0, revealing = true;
   const mouse = { x: 0, y: 0, inside: false };
 
   // Fade toward the bottom and the lower left, like an old print dissolving.
   const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const phase = (x, y) => hash(y * 0.37 + 11.3, x * 1.91 + 5.7) * 6.283;
   function fadeAt(x, y) {
     const t = (y / grid.rows - 0.6) / 0.28 + (1 - x / grid.cols) * 0.3 - 0.1;
     const k = Math.min(1, Math.max(0, t));
     return 1 - k * k * (3 - 2 * k);
   }
+  // Edge cells drift in and out on their own slow cycle.
+  const isOn = (x, y, f, now) => hash(x, y) + 0.16 * Math.sin(now * 0.0011 + phase(x, y)) < f * 1.12;
 
-  const LIGHT = '217,215,208', ORANGE = '255,107,26';
+  const LIGHT = '217,215,208', ORANGE = '255,107,26', WHITE = '255,251,244';
   function styleFor(ch, lv, f) {
     const rgb = '#%@'.includes(ch) ? ORANGE : LIGHT;
     return `rgba(${rgb},${((0.42 + 0.58 * lv) * (0.15 + 0.85 * f)).toFixed(3)})`;
   }
+  const glitch = () => GLITCH[(Math.random() * GLITCH.length) | 0];
+  const setFont = (c) => { c.font = `500 ${fontPx}px ${MONO}`; c.textBaseline = 'top'; };
 
   function layout() {
     if (!img) return;
@@ -399,23 +407,55 @@
     canvas.style.height = cssH + 'px';
     offX = Math.round((cssW - cols * cellW) / 2);
 
-    // Pre-render the finished drawing once.
+    shown = new Uint8Array(cols * drawRows);
+    edge = []; edgeAt = 0; sparks = [];
+    const now = performance.now();
+    for (let y = 0; y < drawRows; y++) for (let x = 0; x < cols; x++) {
+      const i = y * cols + x;
+      if (grid.chars[i] === ' ') continue;
+      const f = fadeAt(x, y);
+      if (f >= 0.97) shown[i] = 1;
+      else if (f > 0) { edge.push(i); shown[i] = isOn(x, y, f, now) ? 1 : 0; }
+    }
+
     still = document.createElement('canvas');
     still.width = canvas.width; still.height = canvas.height;
-    const s = still.getContext('2d');
-    s.setTransform(dpr, 0, 0, dpr, 0, 0);
-    s.font = `500 ${fontPx}px ${MONO}`;
-    s.textBaseline = 'top';
-    for (let y = 0; y < drawRows; y++) for (let x = 0; x < cols; x++) {
-      const i = y * cols + x, ch = grid.chars[i];
-      if (ch === ' ') continue;
-      const f = fadeAt(x, y);
-      if (hash(x, y) > f * 1.12) continue;              // dither the fade by dropping characters
-      s.fillStyle = styleFor(ch, grid.level[i], f);
-      s.fillText(ch, offX + x * cellW, y * cellH);
-    }
+    sctx = still.getContext('2d');
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    setFont(sctx);
+    for (let y = 0; y < drawRows; y++) for (let x = 0; x < cols; x++) paintCell(x, y);
     placeNotes();
-    dirty = true;
+  }
+
+  function paintCell(x, y) {
+    if (x < 0 || y < 0 || x >= grid.cols || y >= drawRows) return;
+    const i = y * grid.cols + x;
+    if (!shown[i]) return;
+    sctx.fillStyle = styleFor(grid.chars[i], grid.level[i], fadeAt(x, y));
+    sctx.fillText(grid.chars[i], offX + x * cellW, y * cellH);
+  }
+
+  // Redraw one cell of the resting drawing (and whatever of its neighbours spills into it).
+  function repaint(x, y) {
+    const x0 = Math.floor((offX + x * cellW) * dpr), y0 = Math.floor(y * cellH * dpr);
+    const w = Math.ceil((offX + (x + 1) * cellW) * dpr) - x0, h = Math.ceil((y + 1) * cellH * dpr) - y0;
+    sctx.save();
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.beginPath(); sctx.rect(x0, y0, w, h); sctx.clip();
+    sctx.clearRect(x0, y0, w, h);
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) paintCell(xx, yy);
+    sctx.restore();
+  }
+
+  function crumbleEdge(now) {
+    const n = Math.min(edge.length, 450);
+    for (let k = 0; k < n; k++) {
+      const i = edge[edgeAt]; edgeAt = (edgeAt + 1) % edge.length;
+      const x = i % grid.cols, y = (i / grid.cols) | 0;
+      const on = isOn(x, y, fadeAt(x, y), now) ? 1 : 0;
+      if (on !== shown[i]) { shown[i] = on; repaint(x, y); }
+    }
   }
 
   function placeNotes() {
@@ -429,6 +469,64 @@
     }
   }
 
+  // Overwrite one cell on the visible canvas for this frame only.
+  function stamp(x, y, ch, color) {
+    const px = offX + x * cellW, py = y * cellH;
+    ctx.fillStyle = '#1c1c1b';
+    ctx.fillRect(px, py, cellW + 0.4, cellH + 0.4);
+    ctx.fillStyle = color;
+    ctx.fillText(ch, px, py);
+  }
+
+  const SCAN_EVERY = 7000, SCAN_TIME = 2600, BAND = 9;
+  function drawScan(now) {
+    const t = now - startTime - 4000;
+    if (t < 0 || t % SCAN_EVERY > SCAN_TIME) return;
+    const top = (drawRows + BAND) * (1 - (t % SCAN_EVERY) / SCAN_TIME) - BAND;
+    for (let y = Math.max(0, Math.floor(top)); y < Math.min(drawRows, top + BAND); y++) {
+      const k = (y - top) / BAND;             // 0 at the leading edge, 1 at the tail
+      for (let x = 0; x < grid.cols; x++) {
+        const i = y * grid.cols + x;
+        if (!shown[i]) continue;
+        if (k < 0.12) stamp(x, y, glitch(), `rgba(${ORANGE},0.95)`);
+        else stamp(x, y, grid.chars[i], `rgba(${WHITE},${(0.95 * (1 - k) + 0.3 * k).toFixed(3)})`);
+      }
+    }
+  }
+
+  function drawSparks() {
+    for (let n = 0; n < 5; n++) {
+      for (let tries = 0; tries < 30; tries++) {
+        const i = (Math.random() * shown.length) | 0;
+        if (!shown[i]) continue;
+        sparks.push({ i, life: 8 + ((Math.random() * 16) | 0), ch: glitch(), hot: Math.random() < 0.5 });
+        break;
+      }
+    }
+    sparks = sparks.filter(s => s.life-- > 0);
+    for (const s of sparks) {
+      if (Math.random() < 0.25) s.ch = glitch();
+      stamp(s.i % grid.cols, (s.i / grid.cols) | 0, s.ch, s.hot ? `rgba(${ORANGE},0.9)` : `rgba(${WHITE},0.85)`);
+    }
+  }
+
+  function drawHover() {
+    // Near the cursor, characters flicker to orange.
+    const R = 9, cx = (mouse.x - offX) / cellW, cy = mouse.y / cellH;
+    for (let y = Math.floor(cy - R); y <= Math.ceil(cy + R); y++) {
+      if (y < 0 || y >= drawRows) continue;
+      for (let x = Math.floor(cx - R * 1.7); x <= Math.ceil(cx + R * 1.7); x++) {
+        if (x < 0 || x >= grid.cols) continue;
+        const i = y * grid.cols + x;
+        if (grid.chars[i] === ' ') continue;
+        const d = Math.hypot((x - cx) / 1.7, y - cy) / R;
+        if (d > 1) continue;
+        const ch = Math.random() < (1 - d) * 0.35 ? glitch() : grid.chars[i];
+        stamp(x, y, ch, `rgba(${ORANGE},${(0.5 + 0.5 * (1 - d)).toFixed(3)})`);
+      }
+    }
+  }
+
   function draw(now) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -439,46 +537,30 @@
       const sy = Math.max(0, Math.floor(front + 2)) * cellH * dpr;
       ctx.drawImage(still, 0, sy, still.width, still.height - sy, 0, sy, still.width, still.height - sy);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = `500 ${fontPx}px ${MONO}`;
-      ctx.textBaseline = 'top';
+      setFont(ctx);
       ctx.fillStyle = `rgba(${ORANGE},0.9)`;
       for (let y = Math.max(0, Math.floor(front - 2)); y < Math.min(drawRows, front + 2); y++) {
         for (let x = 0; x < grid.cols; x++) {
           if (grid.chars[y * grid.cols + x] === ' ') continue;
-          ctx.fillText(GLITCH[(Math.random() * GLITCH.length) | 0], offX + x * cellW, y * cellH);
+          ctx.fillText(glitch(), offX + x * cellW, y * cellH);
         }
       }
       return;
     }
     if (revealing) { revealing = false; document.querySelectorAll('.note').forEach(n => n.classList.add('show')); }
+    if (!reduceMotion) crumbleEdge(now);
     ctx.drawImage(still, 0, 0);
-    if (!mouse.inside || reduceMotion) return;
-    // Near the cursor, characters flicker to orange.
+    if (reduceMotion) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.font = `500 ${fontPx}px ${MONO}`;
-    ctx.textBaseline = 'top';
-    const R = 9, cx = (mouse.x - offX) / cellW, cy = mouse.y / cellH;
-    for (let y = Math.floor(cy - R); y <= Math.ceil(cy + R); y++) {
-      if (y < 0 || y >= drawRows) continue;
-      for (let x = Math.floor(cx - R * 1.7); x <= Math.ceil(cx + R * 1.7); x++) {
-        if (x < 0 || x >= grid.cols) continue;
-        const i = y * grid.cols + x;
-        if (grid.chars[i] === ' ') continue;
-        const d = Math.hypot((x - cx) / 1.7, y - cy) / R;
-        if (d > 1) continue;
-        const px = offX + x * cellW, py = y * cellH;
-        ctx.fillStyle = '#1c1c1b';
-        ctx.fillRect(px, py, cellW + 0.4, cellH + 0.4);
-        const ch = Math.random() < (1 - d) * 0.35 ? GLITCH[(Math.random() * GLITCH.length) | 0] : grid.chars[i];
-        ctx.fillStyle = `rgba(${ORANGE},${(0.5 + 0.5 * (1 - d)).toFixed(3)})`;
-        ctx.fillText(ch, px, py);
-      }
-    }
+    setFont(ctx);
+    drawScan(now);
+    drawSparks();
+    if (mouse.inside) drawHover();
   }
 
-  let visible = true;
+  let visible = true, drewStill = false;
   function frame(now) {
-    if (grid && visible && (revealing || mouse.inside || dirty)) { draw(now); dirty = false; }
+    if (grid && visible && (!reduceMotion || !drewStill)) { draw(now); drewStill = true; }
     requestAnimationFrame(frame);
   }
 
@@ -486,10 +568,10 @@
     const r = canvas.getBoundingClientRect();
     mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.inside = true;
   });
-  canvas.addEventListener('pointerleave', () => { mouse.inside = false; dirty = true; });
-  new IntersectionObserver(([en]) => { visible = en.isIntersecting; dirty = true; }).observe(canvas);
+  canvas.addEventListener('pointerleave', () => { mouse.inside = false; });
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(canvas);
   let resizeTimer;
-  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 120); });
+  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { layout(); drewStill = false; }, 120); });
 
   Promise.all([
     loadImage('assets/church.jpg'),
