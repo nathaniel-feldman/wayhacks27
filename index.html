@@ -995,9 +995,7 @@
 
   let visible = true, drewStill = false;
   function frame(now) {
-    // While the page slides, hold the church still so the browser only has to move it.
-    const sliding = document.documentElement.classList.contains('reg-moving');
-    if (grid && visible && !sliding && (!reduceMotion || !drewStill)) { draw(now); drewStill = true; }
+    if (grid && visible && (!reduceMotion || !drewStill)) { draw(now); drewStill = true; }
     requestAnimationFrame(frame);
   }
 
