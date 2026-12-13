@@ -48,6 +48,7 @@
     font-family: "Hanken Grotesk", sans-serif; font-weight: 600; font-size: 1.45rem; line-height: 1;
     color: var(--orange); letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
   }
+  .ticker i { font-style: normal; }
   @media (max-width: 400px) { .ticker.tba span { display: none; } }   /* narrow phones: just the month */
   .logo {
     font-family: "Hanken Grotesk", sans-serif; font-weight: 600; font-size: 1.3rem;
@@ -305,7 +306,7 @@
     .nav-links { gap: 1.1rem; }
   }
   @media (max-width: 560px) {
-    .ticker.tba span { display: none; }   /* phones: just the month, so About and FAQ fit beside it */
+    .ticker.tba span, .ticker i { display: none; }   /* phones: just "53 days" or the month, so About and FAQ fit beside it */
     .nav { grid-template-columns: auto 1fr auto; gap: 0.75rem; padding-left: 1rem; padding-right: 1rem; }
     .logo { font-size: 1.15rem; }
     .ticker b { font-size: 1.2rem; }
@@ -364,7 +365,7 @@
     <div class="stage" id="stage">
       <canvas id="church" role="img" aria-label="The church at Wayland Town Center, drawn in text characters"></canvas>
       <canvas id="glow" aria-hidden="true"></canvas>
-      <p class="venue" id="venue"><b>February 2027, date coming soon</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
+      <p class="venue" id="venue"><b>Friday, February 5, 2027</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
     </div>
   </main>
 
@@ -376,7 +377,7 @@
       </button>
       <h2 class="reg-title" id="reg-title" tabindex="-1">Sign up for <span class="mono">wayhacks27</span></h2>
       <p class="reg-lede">For Wayland High School students in grades 9 to 12. It's free, and you don't need to have coded before.</p>
-      <p class="reg-when"><b>February 2027, date coming soon</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
+      <p class="reg-when"><b>Friday, February 5, 2027</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
       <p class="fine">We use what you enter here only to run wayhacks27: to plan the day and to email you and your parent or guardian about it.</p>
 
       <form id="form" novalidate>
@@ -485,7 +486,7 @@
       </button>
       <h2 class="reg-title" id="spon-title" tabindex="-1">Sponsor <span class="mono">wayhacks27</span></h2>
       <p class="reg-lede">wayhacks27 is a free hackathon for Wayland High School students, run by students. Sponsors pay for the food, the prizes and the day, and get their name in front of the town's next builders.</p>
-      <p class="reg-when"><b>February 2027, date coming soon</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
+      <p class="reg-when"><b>Friday, February 5, 2027</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
 
       <h3 class="sec">Who comes<small>Students in grades 9 to 12, from people writing their first line of code to ones who ship their own apps.</small></h3>
 
@@ -520,7 +521,7 @@
       </button>
       <h2 class="reg-title" id="about-title" tabindex="-1">About <span class="mono">wayhacks27</span></h2>
       <p class="reg-lede">wayhacks27 is a free, one-day hackathon for Wayland High School students, run by students at the school.</p>
-      <p class="reg-when"><b>February 2027, date coming soon</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
+      <p class="reg-when"><b>Friday, February 5, 2027</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
       <ul class="qa">
         <li><h3>What happens</h3><p>You spend the day building something you care about, on your own or with a team: an app, a website, a game, a tool or anything else. At the end, teams show what they made.</p></li>
         <li><h3>Who it's for</h3><p>Students in grades 9 to 12 at Wayland High School, from people writing their first line of code to ones who already ship their own projects.</p></li>
@@ -541,7 +542,7 @@
         <li><h3>Who can come?</h3><p>Any Wayland High School student in grades 9 to 12.</p></li>
         <li><h3>How much does it cost?</h3><p>Nothing. wayhacks27 is free.</p></li>
         <li><h3>Do I need to know how to code?</h3><p>No. You don't need to have coded before, and beginners are welcome.</p></li>
-        <li><h3>When and where is it?</h3><p>One day in February 2027 at the Wayland Free Public Library, 5 Concord Road. The exact date is coming soon, and everyone who registers will get it by email.</p></li>
+        <li><h3>When and where is it?</h3><p>Friday, February 5, 2027, at the Wayland Free Public Library, 5 Concord Road. Everyone who registers will get the start time and schedule by email.</p></li>
         <li><h3>Can I come with friends?</h3><p>Yes. Come solo or with a team of up to 4 people. Each person registers on their own.</p></li>
         <li><h3>What should I bring?</h3><p>A laptop and its charger. We'll email everyone who registers the full list before the day.</p></li>
         <li><h3>Will there be food?</h3><p>We're planning to feed everyone. Tell us about allergies or food needs when you sign up.</p></li>
@@ -578,9 +579,8 @@
   }
 
   /* ---------- Days to kickoff ---------- */
-  // The day isn't set yet. Set KICKOFF to the start time, e.g. new Date('2027-02-20T09:00:00-05:00'),
-  // and the strip counts down to it; while it is null the strip shows the month.
-  const KICKOFF = null;
+  // Counts down to the day itself (start of February 5, Eastern). Set it to null to show the month instead.
+  const KICKOFF = new Date('2027-02-05T00:00:00-05:00');
   const daysLeft = () => Math.max(0, Math.floor((KICKOFF - Date.now()) / 86400000));
   function showDays() {
     if (!KICKOFF) {
@@ -591,7 +591,7 @@
     }
     const d = daysLeft();
     document.getElementById('days-num').textContent = d;
-    document.getElementById('days-word').textContent = d === 1 ? 'day to kickoff' : 'days to kickoff';
+    document.getElementById('days-word').innerHTML = (d === 1 ? 'day' : 'days') + '<i> to kickoff</i>';
   }
   showDays(); setInterval(showDays, 60000);
 
@@ -746,7 +746,7 @@
     const done = document.getElementById('done');
     document.getElementById('done-title').textContent = `You're registered, ${v.first_name}.`;
     document.getElementById('done-text').textContent =
-      `We'll email ${v.email} and ${v.guardian_email} with the date, the schedule and what to bring before the event.`;
+      `We'll email ${v.email} and ${v.guardian_email} with the schedule and what to bring before February 5.`;
     done.hidden = false;
     regPanel.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
     done.focus({ preventScroll: true });
