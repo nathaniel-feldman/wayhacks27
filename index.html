@@ -1175,10 +1175,14 @@
 
   let visible = true, drewStill = false, lastDraw = 0;
   const FRAME_MS = 1000 / 60;     // smooth enough for the drifting characters, half the work of 120
+  // Phones and tablets: hold the church still while the page scrolls, so scrolling gets the whole frame.
+  let scrollingUntil = 0;
+  addEventListener('scroll', () => { scrollingUntil = performance.now() + 200; }, { passive: true });
   function frame(now) {
     const covered = html.classList.contains('reg-open') && isStacked() && !html.classList.contains('reg-moving');
     const due = revealing || now - lastDraw >= FRAME_MS - 4;
-    if (grid && visible && !covered && due && (!reduceMotion || !drewStill)) {
+    const scrolling = now < scrollingUntil && isStacked();
+    if (grid && visible && !covered && !scrolling && due && (!reduceMotion || !drewStill)) {
       k = lastDraw ? Math.min(6, (now - lastDraw) / (1000 / 120)) : 1;
       draw(now); drewStill = true; lastDraw = now;
     }
@@ -1245,7 +1249,15 @@
   }
   new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(canvas);
   let resizeTimer;
-  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { layout(); drewStill = false; }, 120); });
+  // On phones the address bar slides in and out while scrolling, which fires resize with only the height
+  // changed. Rebuilding then would shift the page mid-scroll, so the stacked layout only rebuilds when the
+  // width changes (rotation, a resized window). Desktop still follows height, since the church fills it.
+  let laidW = innerWidth;
+  addEventListener('resize', () => {
+    if (isStacked() && innerWidth === laidW) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { laidW = innerWidth; layout(); drewStill = false; }, 120);
+  });
 
   Promise.all([
     loadImage('assets/church.jpg'),
