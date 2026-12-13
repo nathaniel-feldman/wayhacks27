@@ -99,6 +99,7 @@
   .check input:checked::after { content: ""; width: 0.45rem; height: 0.8rem; border: solid #121211; border-width: 0 2px 2px 0; transform: translateY(-0.1rem) rotate(45deg); }
   .check input:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
 
+  .hint { margin: -0.15rem 0 0.7rem; font-size: 0.9rem; color: var(--text); opacity: 0.8; }
   .err { margin: 0.45rem 0 0; color: var(--orange); font-size: 0.9rem; }
   .err:empty { display: none; }
   .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -188,10 +189,9 @@
         <fieldset>
           <legend>Parent or guardian<small>We'll email them the details too.</small></legend>
           <div class="fields">
-            <div class="field"><label for="guardian_name">Their name</label><input type="text" id="guardian_name" name="guardian_name" maxlength="160" required><p class="err" id="guardian_name-err"></p></div>
             <div class="two">
+              <div class="field"><label for="guardian_name">Their name</label><input type="text" id="guardian_name" name="guardian_name" maxlength="160" required><p class="err" id="guardian_name-err"></p></div>
               <div class="field"><label for="guardian_email">Their email</label><input type="email" id="guardian_email" name="guardian_email" maxlength="200" required><p class="err" id="guardian_email-err"></p></div>
-              <div class="field"><label for="guardian_phone">Their phone <i>(optional)</i></label><input type="tel" id="guardian_phone" name="guardian_phone" maxlength="40"></div>
             </div>
           </div>
         </fieldset>
@@ -199,8 +199,9 @@
         <fieldset>
           <legend>The weekend</legend>
           <div class="fields">
-            <div class="field" role="radiogroup" aria-labelledby="exp-l">
+            <div class="field" role="radiogroup" aria-labelledby="exp-l" aria-describedby="exp-hint">
               <span class="label" id="exp-l">How much have you coded?</span>
+              <p class="hint" id="exp-hint">Never coded before? That's completely fine. Beginners are welcome, and this just helps us plan the day.</p>
               <div class="choices" style="--n:3" data-group="experience">
                 <label><input type="radio" name="experience" value="none">Never</label>
                 <label><input type="radio" name="experience" value="some">A little</label>
