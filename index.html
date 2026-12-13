@@ -62,10 +62,16 @@
     font-family: "Hanken Grotesk", sans-serif; font-weight: 500;
     font-size: clamp(3rem, 6.6vw, 6.4rem); line-height: 0.95; letter-spacing: -0.045em;
   }
-  .typed { color: var(--orange); white-space: nowrap; }
+  /* The rotating word sits on its own line with a fixed height, so the page below never moves. */
+  .typed {
+    display: block; height: 1.2em; margin-top: 0.08em;
+    color: var(--orange); white-space: nowrap;
+    font-family: var(--mono); font-weight: 500; font-size: 0.8em;
+    letter-spacing: -0.05em; line-height: 1.2;
+  }
   .cursor {
-    display: inline-block; width: 0.42em; height: 0.78em; margin-left: 0.06em;
-    background: var(--orange); vertical-align: -0.04em;
+    display: inline-block; width: 0.55em; height: 0.9em; margin-left: 0.05em;
+    background: var(--orange); vertical-align: -0.1em;
     animation: blink 1.05s steps(1) infinite;
   }
   @keyframes blink { 50% { opacity: 0; } }
