@@ -130,9 +130,12 @@
     background: var(--bg); border: 1px solid var(--line); padding: 0.65rem 1.1rem;
     font-size: 1rem; line-height: 1.45; white-space: nowrap;
   }
-  .venue.corner {
-    left: auto; right: clamp(1.25rem, 4vw, 3rem); top: clamp(1.5rem, 4vh, 3rem);
-    transform: none; text-align: right;
+  /* Desktop: pinned top right by CSS alone, so it is in place from the first frame. */
+  @media (min-width: 1151px) {
+    .venue {
+      left: auto; right: clamp(1.25rem, 4vw, 3rem); top: clamp(1.5rem, 4vh, 3rem);
+      transform: none; text-align: right;
+    }
   }
   .venue b { font-weight: 500; }
   .venue b::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.55rem; background: var(--orange); vertical-align: 0.08em; }
@@ -157,6 +160,7 @@
     .copy { width: auto; max-width: 40rem; padding-top: 2.5rem; }
     #church { top: 0; }
     .venue { white-space: normal; width: max-content; max-width: calc(100% - 2.5rem); }
+    .venue:not(.placed) { visibility: hidden; }   /* until the script has put it on the church */
   }
   @media (max-width: 900px) {
     .nav { grid-template-columns: auto 1fr; }
@@ -481,17 +485,16 @@
   }
 
   function placeLabels() {
-    // The venue sits on the church near the bottom edge, centred under the tower where it fits.
     // Desktop: the venue sits in the top-right corner (CSS). Phones: near the bottom of the church.
     const venue = document.getElementById('venue'), top = canvas.offsetTop;
-    if (!isStacked()) { venue.classList.add('corner'); venue.style.left = venue.style.top = ''; return; }
-    venue.classList.remove('corner');
+    if (!isStacked()) { venue.style.left = venue.style.top = ''; return; }
     const w = stage.clientWidth, vw = venue.offsetWidth, vh = venue.offsetHeight;
     const bottom = Math.round(top + drawRows * cellH * 0.9);      // cut the church off here
     hero.style.minHeight = bottom + 'px';
     const cx = offX + grid.cols * cellW / 2;
     venue.style.left = Math.min(Math.max(cx, vw / 2 + 16), w - vw / 2 - 16) + 'px';
     venue.style.top = (bottom - vh - 28) + 'px';
+    venue.classList.add('placed');
   }
 
   function paintCell(x, y) {
