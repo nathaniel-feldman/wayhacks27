@@ -47,16 +47,13 @@
   .nav-links a:hover { color: var(--text); }
 
   /* Hero */
+  /* One scene: the church fills the whole hero, the copy sits on top of it. */
   .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "copy stage" "facts stage";
-    grid-template-rows: auto 1fr;
-    column-gap: clamp(1.5rem, 4vw, 4rem);
+    position: relative;
     padding: 0 clamp(1.25rem, 4vw, 3rem);
     min-height: calc(100svh - 64px);
   }
-  .copy { grid-area: copy; padding-top: clamp(3rem, 9vh, 7rem); }
+  .copy { position: relative; z-index: 1; width: min(40rem, 52%); padding: clamp(3rem, 9vh, 7rem) 0 3rem; }
   h1 {
     margin: 0; max-width: 11.5ch;
     font-family: "Hanken Grotesk", sans-serif; font-weight: 500;
@@ -75,7 +72,7 @@
     animation: blink 1.05s steps(1) infinite;
   }
   @keyframes blink { 50% { opacity: 0; } }
-  .lede { margin: 1.75rem 0 0; max-width: 31rem; color: var(--muted); font-size: 1.15rem; }
+  .lede { margin: 1.75rem 0 0; max-width: 30rem; color: var(--muted); font-size: 1.15rem; }
 
   /* Button bar: one wide light button, then square icon buttons */
   .bar { display: flex; gap: 0.9rem; margin-top: 2.25rem; flex-wrap: wrap; }
@@ -97,41 +94,50 @@
   .square:hover { border-color: var(--orange); color: var(--orange); }
   .square svg { width: 1.45rem; height: 1.45rem; }
 
-  .facts {
-    grid-area: facts; align-self: start;
-    margin: 3rem 0 2.5rem; max-width: 31rem;
-    display: grid; grid-template-columns: 6rem 1fr;
-    border-top: 1px solid var(--line);
-    font-size: 0.98rem;
-  }
-  .facts dt, .facts dd { margin: 0; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
-  .facts dt { color: var(--muted); }
-
   /* Church */
-  .stage { grid-area: stage; position: relative; padding-top: clamp(1.5rem, 4vh, 3rem); overflow: hidden; }
-  #church { display: block; width: 100%; }
+  .stage { position: absolute; inset: 0; overflow: hidden; }
+  #church { position: absolute; left: 0; top: clamp(1.5rem, 4vh, 3rem); display: block; width: 100%; }
+
+  /* Callouts: the event facts, pinned to the church, reaching back toward the copy */
   .note {
-    position: absolute; right: 0; display: flex; align-items: center; gap: 0.5rem;
-    font-size: 0.8rem; color: var(--text); font-variant-numeric: tabular-nums;
+    position: absolute; display: flex; align-items: center;
+    font-size: 0.85rem; line-height: 1.35; color: var(--text); font-variant-numeric: tabular-nums;
     transform: translateY(-50%); pointer-events: none;
     opacity: 0; transition: opacity .6s ease;
   }
   .note.show { opacity: 1; }
-  .note::before {
-    content: ""; width: 7px; height: 7px; border-radius: 50%;
-    background: var(--orange); box-shadow: 0 0 0 3px rgba(255,107,26,.22); flex: none;
-  }
-  .note i { flex: 1; height: 1px; background: linear-gradient(90deg, var(--orange), var(--line)); }
-  .note b { font-weight: 400; background: var(--bg); padding: 0.3rem 0.5rem; border: 1px solid var(--line); white-space: nowrap; }
+  .note b { flex: none; max-width: 13rem; font-weight: 400; background: var(--bg); padding: 0.45rem 0.65rem; border: 1px solid var(--line); }
+  .note b small { display: block; color: var(--muted); font-size: 0.8em; }
   .note b em { font-style: normal; color: var(--orange); }
+  .note i { flex: 1; min-width: 1rem; height: 1px; background: linear-gradient(90deg, var(--line), var(--orange)); }
+  .note::after {
+    content: ""; width: 7px; height: 7px; margin-left: -1px; border-radius: 50%; flex: none;
+    background: var(--orange); box-shadow: 0 0 0 3px rgba(255,107,26,.22);
+  }
 
+  /* Mid-size screens: tighter buttons so the bar stays on one line, narrower callouts. */
+  @media (min-width: 1151px) and (max-width: 1340px) {
+    .bar { gap: 0.6rem; }
+    .cta { padding: 0 1.25rem; }
+    .square { width: 3.4rem; height: 3.4rem; }
+    .cta { height: 3.4rem; }
+    .note { font-size: 0.78rem; }
+    .note b { max-width: 11rem; }
+  }
+  @media (max-width: 1150px) {
+    .hero { min-height: 0; }
+    .copy { width: auto; max-width: 40rem; padding: 2.5rem 0 0; }
+    .stage { position: relative; inset: auto; margin: 1.5rem 0 2rem; }
+    #church { position: static; }
+    .note { font-size: 0.75rem; }
+    .note b { max-width: 10rem; padding: 0.35rem 0.5rem; }
+  }
   @media (max-width: 900px) {
-    .hero { grid-template-columns: 1fr; grid-template-areas: "copy" "stage" "facts"; grid-template-rows: auto; min-height: 0; }
-    .copy { padding-top: 2.5rem; }
     .nav-links { display: none; }
-    .stage { margin-top: 1rem; }
-    .facts { margin-top: 0; }
-    .note { font-size: 0.72rem; }
+  }
+  @media (max-width: 600px) {
+    .note { font-size: 0.68rem; line-height: 1.3; }
+    .note b { max-width: 7.6rem; padding: 0.3rem 0.45rem; }
   }
   @media (max-width: 420px) {
     .cta { flex: 1 0 100%; justify-content: space-between; }
@@ -161,7 +167,7 @@
         <span class="typed" aria-hidden="true"><span id="word">builders</span><span class="cursor"></span></span>
         <span class="sr-only">builders, first-timers, designers, tinkerers and dreamers</span>
       </h1>
-      <p class="lede">A weekend in the middle of town for building something real. Come solo or bring a team. No experience needed.</p>
+      <p class="lede">A free weekend in the middle of town for building something real. Come solo or bring a team.</p>
 
       <div class="bar">
         <a class="cta" href="#register">
@@ -183,17 +189,11 @@
       </div>
     </div>
 
-    <dl class="facts">
-      <dt>where</dt><dd>Wayland Town Center, MA</dd>
-      <dt>when</dt><dd>Dates coming soon</dd>
-      <dt>who</dt><dd>Anyone who builds</dd>
-      <dt>cost</dt><dd>Free</dd>
-    </dl>
-
     <div class="stage" id="stage">
       <canvas id="church" role="img" aria-label="The church at Wayland Town Center, drawn in text characters"></canvas>
-      <div class="note" id="note-belfry" aria-hidden="true"><i></i><b>42.36° N, 71.36° W</b></div>
-      <div class="note" id="note-clock" aria-hidden="true"><i></i><b>town clock <em id="clock">--:--:--</em></b></div>
+      <div class="note" id="note-where"><b><small>where</small>Wayland Town Center, MA</b><i></i></div>
+      <div class="note" id="note-when"><b><small>when</small>Dates coming soon. It's <em id="clock">--:--</em> here now.</b><i></i></div>
+      <div class="note" id="note-who"><b><small>who</small>Anyone who builds. No experience needed.</b><i></i></div>
     </div>
   </main>
 
@@ -237,7 +237,9 @@
   const GLITCH = '01<>/\\{}[]#$%&*+=?';
   const CROP = { x: 680, y: 110, w: 690, h: 1190 };   // the church within the photo
   const VISIBLE = 0.86;                                // draw this much of the height; the rest has faded out
-  const FEATURES = { belfry: [1000, 470], clock: [1000, 660] };   // photo coordinates
+  const FEATURES = { where: [1000, 470], when: [1000, 660], who: [846, 965] };   // who: a lower-left window   // photo coordinates
+  const copyEl = document.querySelector('.copy');
+  const isStacked = () => innerWidth <= 1150;
 
   function loadImage(src) {
     return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
@@ -392,23 +394,22 @@
   function layout() {
     if (!img) return;
     dpr = Math.min(devicePixelRatio || 1, 2);
-    const stacked = innerWidth <= 900;
+    const stacked = isStacked();
     const cssW = stage.clientWidth;
     const cols = stacked ? (cssW < 520 ? 120 : 150) : 170;
     grid = buildGrid(img, cols);
     drawRows = Math.ceil(grid.rows * VISIBLE);
-    const byWidth = cssW / (cols * 0.6);
-    const availH = innerHeight - stage.getBoundingClientRect().top - scrollY - 24;
-    const byHeight = stacked ? Infinity : availH / (drawRows * 0.92);
+    const byWidth = (stacked ? cssW : cssW * 0.48) / (cols * 0.6);
+    const byHeight = stacked ? Infinity : (stage.clientHeight - canvas.offsetTop - 8) / drawRows;
     fontPx = Math.max(3.5, Math.min(9, byWidth, byHeight));
     cellW = fontPx * 0.6; cellH = fontPx;
     const cssH = drawRows * cellH;
     canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
     canvas.style.height = cssH + 'px';
-    offX = Math.round((cssW - cols * cellW) / 2);
+    offX = Math.round((stacked ? cssW / 2 : cssW * 0.74) - cols * cellW / 2);
 
     shown = new Uint8Array(cols * drawRows);
-    edge = []; edgeAt = 0; sparks = [];
+    edge = []; edgeAt = 0; sparks = []; drift = [];
     const now = performance.now();
     for (let y = 0; y < drawRows; y++) for (let x = 0; x < cols; x++) {
       const i = y * cols + x;
@@ -458,14 +459,45 @@
     }
   }
 
+  // Each callout starts just right of the copy (or at the left edge when stacked) and ends on its feature.
   function placeNotes() {
-    const top = parseFloat(getComputedStyle(stage).paddingTop);
+    const top = canvas.offsetTop;
+    const stacked = isStacked();
+    const bar = copyEl.querySelector('.bar');
+    const copyBottom = copyEl.offsetTop + bar.offsetTop + bar.offsetHeight;
     for (const [name, [px, py]] of Object.entries(FEATURES)) {
-      const gx = (px - CROP.x) / CROP.w * grid.cols;
-      const gy = (py - CROP.y) / CROP.h * grid.fullRows - grid.first;
+      const fx = offX + (px - CROP.x) / CROP.w * grid.cols * cellW;
+      const fy = top + ((py - CROP.y) / CROP.h * grid.fullRows - grid.first) * cellH;
       const el = document.getElementById('note-' + name);
-      el.style.left = (offX + gx * cellW) + 'px';
-      el.style.top = (top + gy * cellH) + 'px';
+      // Beside the copy, start just right of it; below the copy, start at the left margin.
+      const lx = stacked ? 0 : fy - 40 > copyBottom ? copyEl.offsetLeft : copyEl.offsetLeft + copyEl.offsetWidth + 24;
+      el.style.left = lx + 'px';
+      el.style.width = Math.max(0, fx - lx + 3.5) + 'px';
+      el.style.top = fy + 'px';
+    }
+  }
+
+  // Characters break off the dissolving edge and drift left, toward the copy.
+  let drift = [];
+  function drawDrift() {
+    for (let n = 0; n < 3 && drift.length < 220 && edge.length; n++) {
+      for (let tries = 0; tries < 20; tries++) {
+        const i = edge[(Math.random() * edge.length) | 0];
+        if (!shown[i]) continue;
+        const x = i % grid.cols, y = (i / grid.cols) | 0, f = fadeAt(x, y);
+        if (f > 0.8) continue;
+        shown[i] = 0; repaint(x, y);
+        drift.push({ x: offX + x * cellW, y: y * cellH, vx: -(0.5 + Math.random() * 1.2), vy: (Math.random() - 0.6) * 0.3,
+                     t: 0, life: 260 + Math.random() * 360, ch: grid.chars[i], a: 0.5 + 0.4 * f, seed: Math.random() * 6.3 });
+        break;
+      }
+    }
+    drift = drift.filter(p => ++p.t < p.life && p.x > -20);
+    for (const p of drift) {
+      p.x += p.vx; p.y += p.vy + Math.sin(p.t * 0.03 + p.seed) * 0.12;
+      if (Math.random() < 0.01) p.ch = glitch();
+      ctx.fillStyle = `rgba(${LIGHT},${(p.a * (1 - p.t / p.life)).toFixed(3)})`;
+      ctx.fillText(p.ch, p.x, p.y);
     }
   }
 
@@ -553,6 +585,7 @@
     if (reduceMotion) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     setFont(ctx);
+    drawDrift();
     drawScan(now);
     drawSparks();
     if (mouse.inside) drawHover();
