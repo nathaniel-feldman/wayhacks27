@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script>if (/^\/register\/?$/.test(location.pathname)) document.documentElement.classList.add('reg-open');</script>
+<script>(function(m){if(m){var h=document.documentElement;h.classList.add('reg-open');h.dataset.panel=m[1];}})(location.pathname.match(/^\/(register|sponsor)\/?$/));</script>
 <style>
   :root {
     --bg: #1c1c1b;          /* dark grey page */
@@ -90,7 +90,7 @@
   /* Button bar: one wide light button, then square icon buttons */
   /* Register and the icon buttons on one row, Sponsor spanning the row underneath */
   .bar {
-    display: grid; grid-template-columns: auto repeat(4, 3.6rem); gap: 0.6rem;
+    display: grid; grid-template-columns: auto repeat(2, 4rem); gap: 0.6rem;
     width: max-content; max-width: 100%; margin-top: 2.25rem;
   }
   .cta {
@@ -160,7 +160,8 @@
     transform: translateX(100%); visibility: hidden;
   }
   .reg-inner { max-width: 36rem; }
-  html.reg-open .reg { transform: none; visibility: visible; }
+  /* The same slide opens either panel; html[data-panel] says which one (it stays set while closing). */
+  html.reg-open[data-panel=register] #reg, html.reg-open[data-panel=sponsor] #spon { transform: none; visibility: visible; }
   html.reg-open body { overflow: hidden; }
   /* One continuous slide: the text travels off the left edge, the church follows it into the left half,
      and the form arrives from the right, all on the same curve. The date box is simply covered by the form. */
@@ -255,9 +256,22 @@
   .done .back { display: inline-flex; margin-top: 2rem; height: 3.4rem; align-items: center; padding: 0 1.5rem; background: var(--raise); border: 1px solid var(--line); text-decoration: none; font-family: "Hanken Grotesk", sans-serif; font-weight: 500; font-size: 1.1rem; }
   .done .back:hover { border-color: var(--orange); color: var(--orange); }
 
+  /* Sponsor panel */
+  .sec { margin: 3rem 0 1.1rem; font-family: "Hanken Grotesk", sans-serif; font-weight: 500; font-size: 1.45rem; letter-spacing: -0.02em; }
+  .sec small { display: block; margin-top: 0.2rem; font-family: "IBM Plex Sans", sans-serif; font-weight: 400; font-size: 0.95rem; letter-spacing: 0; color: var(--muted); }
+  .tiers { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .tiers li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0.45rem 1.5rem; padding: 1.3rem 0; border-bottom: 1px solid var(--line); }
+  .tiers h4 { margin: 0; font-family: "Hanken Grotesk", sans-serif; font-weight: 500; font-size: 1.25rem; letter-spacing: -0.015em; }
+  .tiers .amt { font-family: var(--mono); font-size: 1.05rem; color: var(--orange); white-space: nowrap; }
+  .tiers p { grid-column: 1 / -1; margin: 0; color: var(--muted); max-width: 32rem; }
+  .gets { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  .gets li { padding-left: 1.2rem; position: relative; }
+  .gets li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 0.45rem; height: 0.45rem; background: var(--orange); }
+  a.submit { margin-top: 3rem; text-decoration: none; }
+
   /* Mid-size screens: tighter buttons so the bar stays on one line. */
   @media (min-width: 1151px) and (max-width: 1340px) {
-    .bar { grid-template-columns: auto repeat(4, 3.3rem); gap: 0.5rem; }
+    .bar { grid-template-columns: auto repeat(2, 3.6rem); gap: 0.5rem; }
     .cta { padding: 0 1.15rem; height: 3.6rem; font-size: 1.1rem; }
     .square { height: 3.6rem; }
   }
@@ -279,7 +293,7 @@
     .choices.wrap { grid-template-columns: repeat(3, 1fr); }
   }
   @media (max-width: 420px) {
-    .bar { grid-template-columns: repeat(4, 1fr); width: 100%; }
+    .bar { grid-template-columns: repeat(2, 1fr); width: 100%; }
     .cta { grid-column: 1 / -1; justify-content: space-between; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -295,7 +309,7 @@
     <div class="ticker"><b id="days-num">--</b><span id="days-word">days to kickoff</span></div>
     <nav class="nav-links" aria-label="Main">
       <a href="#about">About</a>
-      <a href="#sponsors">Sponsors</a>
+      <a href="/sponsor" data-panel="sponsor">Sponsors</a>
       <a href="#faq">FAQ</a>
     </nav>
   </header>
@@ -310,12 +324,9 @@
       <p class="lede">A free weekend in the middle of town for building something real. Come solo or bring a team.</p>
 
       <div class="bar">
-        <a class="cta" href="/register">
+        <a class="cta" href="/register" data-panel="register">
           Register for wayhacks27
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
-        </a>
-        <a class="square" href="#telegram" aria-label="Join the wayhacks27 group chat on Telegram">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.6 19.9c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L6 13.4l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6L20.5 2.9c.9-.3 1.7.2 1.4 1.4z"/></svg>
         </a>
         <a class="square" href="https://github.com/nathaniel-feldman/wayhacks27" target="_blank" rel="noopener" aria-label="wayhacks27 source code on GitHub">
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
@@ -324,7 +335,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="m3.5 6 8.5 7 8.5-7"/></svg>
           <span class="copied-tip" role="status">Email copied</span>
         </button>
-        <a class="ghost" href="#sponsor">Sponsor wayhacks27</a>
+        <a class="ghost" href="/sponsor" data-panel="sponsor">Sponsor wayhacks27</a>
       </div>
     </div>
 
@@ -442,6 +453,41 @@
       </div>
     </div>
   </aside>
+
+  <aside class="reg" id="spon" aria-labelledby="spon-title">
+    <div class="reg-inner">
+      <button class="reg-close" type="button" data-close>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        Back
+      </button>
+      <h2 class="reg-title" id="spon-title" tabindex="-1">Sponsor <span class="mono">wayhacks27</span></h2>
+      <p class="reg-lede">wayhacks27 is a free hackathon for Wayland High School students, run by students. Sponsors pay for the food, the prizes and the day, and get their name in front of the town's next builders.</p>
+      <p class="reg-when"><b>Saturday, April 10, 2027 @ 9 AM</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
+
+      <h3 class="sec">Who comes<small>Students in grades 9 to 12, from people writing their first line of code to ones who ship their own apps.</small></h3>
+
+      <h3 class="sec">Ways to sponsor</h3>
+      <ul class="tiers">
+        <li><h4>Lead sponsor</h4><span class="amt">$1,000</span><p>Your logo first on this site and on the event T-shirt, and a few minutes to speak at the opening.</p></li>
+        <li><h4>Feed the room</h4><span class="amt">$500</span><p>Covers lunch or dinner for everyone. Your name goes on the food table and gets a thank-you at every meal.</p></li>
+        <li><h4>Your own prize</h4><span class="amt">$250</span><p>A prize category with your name on it, like "Best use of your product". You can pick the winner yourself.</p></li>
+        <li><h4>Credits, swag or time</h4><span class="amt">No cash</span><p>Product credits for prizes, stickers or shirts, or someone from your team to judge, mentor or give a short talk.</p></li>
+      </ul>
+
+      <h3 class="sec">Every sponsor gets</h3>
+      <ul class="gets">
+        <li>Your name or logo on wayhacks27.com</li>
+        <li>A thank-you at the opening and the awards</li>
+        <li>Time with students who are building with real tools</li>
+      </ul>
+
+      <a class="submit" href="mailto:hello@wayhacks27.com?subject=Sponsoring%20wayhacks27">
+        <span>Email hello@wayhacks27.com</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+      </a>
+      <p class="fine">Tell us which option interests you, or something else you have in mind. We'll reply within a few days with next steps.</p>
+    </div>
+  </aside>
   <canvas id="ring" aria-hidden="true"></canvas>
 
 <script>
@@ -498,37 +544,48 @@
   /* ---------- Registration panel ---------- */
   const html = document.documentElement;
   const regPanel = document.getElementById('reg');
-  const regBtn = document.querySelector('.cta');
   const navEl = document.querySelector('.nav');
-  const isRegPath = () => /^\/register\/?$/.test(location.pathname);
+  // Register and Sponsor share one slide; html.reg-open means a panel is open, html[data-panel] says which.
+  const PANELS = {
+    register: { el: regPanel, title: 'Register · wayhacks27', heading: 'reg-title', btn: document.querySelector('.cta') },
+    sponsor: { el: document.getElementById('spon'), title: 'Sponsor · wayhacks27', heading: 'spon-title', btn: document.querySelector('.ghost') },
+  };
+  const HOME_TITLE = 'wayhacks27 · A hackathon in Wayland, MA';
+  const pathPanel = () => (location.pathname.match(/^\/(register|sponsor)\/?$/) || [])[1] || null;
+  const openPanel = () => (html.classList.contains('reg-open') ? html.dataset.panel : null);
   const setNavH = () => html.style.setProperty('--nav-h', navEl.offsetHeight + 'px');
   setNavH(); addEventListener('resize', setNavH);
-  regPanel.setAttribute('aria-hidden', String(!html.classList.contains('reg-open')));
-  if (html.classList.contains('reg-open')) document.title = 'Register · wayhacks27';
+  const syncAria = () => { for (const k in PANELS) PANELS[k].el.setAttribute('aria-hidden', String(openPanel() !== k)); };
+  syncAria();
+  if (openPanel()) document.title = PANELS[openPanel()].title;
 
-  function setReg(open, push) {
-    if (html.classList.contains('reg-open') === open) return;
-    if (open) scrollTo(0, 0);
-    if (!reduceMotion) {
-      html.classList.add('reg-moving');
-      void html.offsetWidth;                       // start the transitions from where things are now
-      clearTimeout(setReg.t);
-      setReg.t = setTimeout(() => html.classList.remove('reg-moving'), 1150);
+  function setPanel(name, push) {
+    const cur = openPanel();
+    if (cur === name) return;
+    if (push) history.pushState({ panel: name }, '', name ? '/' + name : '/');
+    if (name) html.dataset.panel = name;
+    if (!cur || !name) {                           // opening from home, or closing: the full slide
+      if (name) scrollTo(0, 0);
+      if (!reduceMotion) {
+        html.classList.add('reg-moving');
+        void html.offsetWidth;                     // start the transitions from where things are now
+        clearTimeout(setPanel.t);
+        setPanel.t = setTimeout(() => html.classList.remove('reg-moving'), 1150);
+      }
+      html.classList.toggle('reg-open', !!name);
     }
-    html.classList.toggle('reg-open', open);
-    regPanel.setAttribute('aria-hidden', String(!open));
-    if (push) history.pushState({ reg: open }, '', open ? '/register' : '/');
-    document.title = open ? 'Register · wayhacks27' : 'wayhacks27 · A hackathon in Wayland, MA';
-    requestAnimationFrame(() => (open ? document.getElementById('reg-title') : regBtn).focus({ preventScroll: true }));
+    syncAria();
+    document.title = name ? PANELS[name].title : HOME_TITLE;
+    requestAnimationFrame(() => (name ? document.getElementById(PANELS[name].heading) : PANELS[cur].btn).focus({ preventScroll: true }));
   }
-  function closeReg() { if (history.state && history.state.reg) history.back(); else setReg(false, true); }
-  regBtn.addEventListener('click', (e) => {
+  function closeReg() { if (history.state && history.state.panel) history.back(); else setPanel(null, true); }
+  document.querySelectorAll('a[data-panel]').forEach((a) => a.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault(); setReg(true, true);
-  });
+    e.preventDefault(); setPanel(a.dataset.panel, true);
+  }));
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeReg));
-  addEventListener('popstate', () => setReg(isRegPath(), false));
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && html.classList.contains('reg-open')) closeReg(); });
+  addEventListener('popstate', () => setPanel(pathPanel(), false));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && openPanel()) closeReg(); });
 
   const CONTACT = 'hello@wayhacks27.com';   // PLACEHOLDER, same as the email button
   /* Form */
