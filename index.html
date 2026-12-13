@@ -48,6 +48,7 @@
     font-family: "Hanken Grotesk", sans-serif; font-weight: 600; font-size: 1.45rem; line-height: 1;
     color: var(--orange); letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
   }
+  @media (max-width: 400px) { .ticker.tba span { display: none; } }   /* narrow phones: just the month */
   .logo {
     font-family: "Hanken Grotesk", sans-serif; font-weight: 600; font-size: 1.3rem;
     letter-spacing: -0.03em; text-decoration: none; line-height: 1;
@@ -341,7 +342,7 @@
 
     <div class="stage" id="stage">
       <canvas id="church" role="img" aria-label="The church at Wayland Town Center, drawn in text characters"></canvas>
-      <p class="venue" id="venue"><b>Saturday, April 10, 2027 @ 9 AM</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
+      <p class="venue" id="venue"><b>February 2027, date coming soon</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
     </div>
   </main>
 
@@ -353,7 +354,7 @@
       </button>
       <h2 class="reg-title" id="reg-title" tabindex="-1">Sign up for <span class="mono">wayhacks27</span></h2>
       <p class="reg-lede">For Wayland High School students in grades 9 to 12. It's free, and you don't need to have coded before.</p>
-      <p class="reg-when"><b>Saturday, April 10, 2027 @ 9 AM</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
+      <p class="reg-when"><b>February 2027, date coming soon</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
       <p class="fine">We use what you enter here only to run wayhacks27: to plan the day and to email you and your parent or guardian about it.</p>
 
       <form id="form" novalidate>
@@ -462,7 +463,7 @@
       </button>
       <h2 class="reg-title" id="spon-title" tabindex="-1">Sponsor <span class="mono">wayhacks27</span></h2>
       <p class="reg-lede">wayhacks27 is a free hackathon for Wayland High School students, run by students. Sponsors pay for the food, the prizes and the day, and get their name in front of the town's next builders.</p>
-      <p class="reg-when"><b>Saturday, April 10, 2027 @ 9 AM</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
+      <p class="reg-when"><b>February 2027, date coming soon</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
 
       <h3 class="sec">Who comes<small>Students in grades 9 to 12, from people writing their first line of code to ones who ship their own apps.</small></h3>
 
@@ -516,10 +517,17 @@
   }
 
   /* ---------- Days to kickoff ---------- */
-  // PLACEHOLDER: swap in the real kickoff time when it is set.
-  const KICKOFF = new Date('2027-04-10T09:00:00-04:00');
+  // The day isn't set yet. Set KICKOFF to the start time, e.g. new Date('2027-02-20T09:00:00-05:00'),
+  // and the strip counts down to it; while it is null the strip shows the month.
+  const KICKOFF = null;
   const daysLeft = () => Math.max(0, Math.floor((KICKOFF - Date.now()) / 86400000));
   function showDays() {
+    if (!KICKOFF) {
+      document.getElementById('days-num').textContent = 'Feb 2027';
+      document.getElementById('days-word').textContent = 'date coming soon';
+      document.querySelector('.ticker').classList.add('tba');
+      return;
+    }
     const d = daysLeft();
     document.getElementById('days-num').textContent = d;
     document.getElementById('days-word').textContent = d === 1 ? 'day to kickoff' : 'days to kickoff';
@@ -673,7 +681,7 @@
     const done = document.getElementById('done');
     document.getElementById('done-title').textContent = `You're registered, ${v.first_name}.`;
     document.getElementById('done-text').textContent =
-      `We'll email ${v.email} and ${v.guardian_email} with the schedule and what to bring before April 10.`;
+      `We'll email ${v.email} and ${v.guardian_email} with the date, the schedule and what to bring before the event.`;
     done.hidden = false;
     regPanel.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
     done.focus({ preventScroll: true });
