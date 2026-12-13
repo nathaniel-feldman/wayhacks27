@@ -129,6 +129,10 @@
     background: var(--bg); border: 1px solid var(--line); padding: 0.65rem 1.1rem;
     font-size: 1rem; line-height: 1.45; white-space: nowrap;
   }
+  .venue.corner {
+    left: auto; right: clamp(1.25rem, 4vw, 3rem); top: clamp(1.5rem, 4vh, 3rem);
+    transform: none; text-align: right;
+  }
   .venue b { font-weight: 500; }
   .venue b::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.55rem; background: var(--orange); vertical-align: 0.08em; }
   .venue span { display: block; color: var(--muted); }
@@ -446,7 +450,7 @@
     const cssH = drawRows * cellH;
     canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
     canvas.style.height = cssH + 'px';
-    offX = Math.round((cssW / 2) - cols * cellW / 2);
+    offX = Math.round((stacked ? cssW / 2 : cssW * 0.6) - cols * cellW / 2);
 
     shown = new Uint8Array(cols * drawRows);
     edge = []; edgeAt = 0; sparks = []; drift = [];
@@ -477,13 +481,13 @@
 
   function placeLabels() {
     // The venue sits on the church near the bottom edge, centred under the tower where it fits.
+    // Desktop: the venue sits in the top-right corner (CSS). Phones: near the bottom of the church.
     const venue = document.getElementById('venue'), top = canvas.offsetTop;
+    if (!isStacked()) { venue.classList.add('corner'); venue.style.left = venue.style.top = ''; return; }
+    venue.classList.remove('corner');
     const w = stage.clientWidth, vw = venue.offsetWidth, vh = venue.offsetHeight;
-    let bottom;
-    if (isStacked()) {
-      bottom = Math.round(top + drawRows * cellH * 0.9);      // cut the church off here
-      hero.style.minHeight = bottom + 'px';
-    } else bottom = stage.clientHeight;
+    const bottom = Math.round(top + drawRows * cellH * 0.9);      // cut the church off here
+    hero.style.minHeight = bottom + 'px';
     const cx = offX + grid.cols * cellW / 2;
     venue.style.left = Math.min(Math.max(cx, vw / 2 + 16), w - vw / 2 - 16) + 'px';
     venue.style.top = (bottom - vh - 28) + 'px';
