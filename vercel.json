@@ -2,6 +2,8 @@
   "cleanUrls": true,
   "rewrites": [
     { "source": "/register", "destination": "/" },
-    { "source": "/sponsor", "destination": "/" }
+    { "source": "/sponsor", "destination": "/" },
+    { "source": "/about", "destination": "/" },
+    { "source": "/faq", "destination": "/" }
   ]
 }

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script>(function(m){if(m){var h=document.documentElement;h.classList.add('reg-open');h.dataset.panel=m[1];}})(location.pathname.match(/^\/(register|sponsor)\/?$/));</script>
+<script>(function(m){if(m){var h=document.documentElement;h.classList.add('reg-open');h.dataset.panel=m[1];h.dataset.side=/^(about|faq)$/.test(m[1])?'left':'right';}})(location.pathname.match(/^\/(register|sponsor|about|faq)\/?$/));</script>
 <style>
   :root {
     --bg: #1c1c1b;          /* dark grey page */
@@ -163,13 +163,19 @@
   }
   .reg-inner { max-width: 36rem; }
   /* The same slide opens either panel; html[data-panel] says which one (it stays set while closing). */
-  html.reg-open[data-panel=register] #reg, html.reg-open[data-panel=sponsor] #spon { transform: none; visibility: visible; }
+  html.reg-open[data-panel=register] #reg, html.reg-open[data-panel=sponsor] #spon,
+  html.reg-open[data-panel=about] #about, html.reg-open[data-panel=faq] #faq { transform: none; visibility: visible; }
   html.reg-open body { overflow: hidden; }
   /* One continuous slide: the text travels off the left edge, the church follows it into the left half,
      and the form arrives from the right, all on the same curve. The date box is simply covered by the form. */
-  html.reg-open .copy { transform: translateX(calc(-50vw - 4rem)); visibility: hidden; }
+  html.reg-open .copy { visibility: hidden; }
+  html.reg-open[data-side=right] .copy { transform: translateX(calc(-50vw - 4rem)); }
   html.reg-open .venue { visibility: hidden; }
-  html.reg-open #church { transform: translateX(var(--reg-shift, 0px)); }
+  html.reg-open[data-side=right] #church { transform: translateX(var(--reg-shift, 0px)); }
+  /* About and FAQ are the mirror image: they arrive from the left, the church glides into the right half,
+     and the text stays put under the panel. */
+  .reg.left { right: auto; left: 0; border-left: 0; border-right: 1px solid var(--line); transform: translateX(-100%); }
+  html.reg-open[data-side=left] #church { transform: translateX(var(--side-shift, 0px)); }
   html { --slide: 1.1s cubic-bezier(.76, 0, .24, 1); }
   html.reg-moving .reg, html.reg-moving .copy { transition: transform var(--slide), visibility 1.1s; will-change: transform; }
   html.reg-moving .venue { transition: visibility 1.1s; }
@@ -181,6 +187,15 @@
   }
   .reg-close:hover { color: var(--orange); }
   .reg-close svg { width: 1rem; height: 1rem; }
+  .reg.left .reg-close { flex-direction: row-reverse; }   /* home is to the right of these panels */
+
+  /* About and FAQ */
+  .qa { list-style: none; margin: 2.5rem 0 0; padding: 0; border-top: 1px solid var(--line); }
+  .qa li { padding: 1.3rem 0; border-bottom: 1px solid var(--line); }
+  .qa h3 { margin: 0; font-family: "Hanken Grotesk", sans-serif; font-weight: 500; font-size: 1.25rem; letter-spacing: -0.015em; }
+  .qa p { margin: 0.45rem 0 0; color: var(--muted); max-width: 32rem; }
+  .qa a { color: var(--text); text-decoration-color: var(--orange); text-underline-offset: 0.2em; }
+  .qa a:hover { color: var(--orange); }
   .reg-title {
     margin: 1.75rem 0 0; outline: none; font-family: "Hanken Grotesk", sans-serif; font-weight: 500;
     font-size: clamp(2.4rem, 4vw, 3.8rem); line-height: 0.95; letter-spacing: -0.045em;
@@ -279,6 +294,7 @@
   }
   @media (max-width: 1150px) {
     .reg { width: 100%; border-left: 0; }
+    .reg.left { border-right: 0; }
     .hero { min-height: 0; }
     .copy { width: auto; max-width: 40rem; padding-top: 2.5rem; }
     #church { top: 0; }
@@ -286,9 +302,14 @@
     .venue:not(.placed) { visibility: hidden; }   /* until the script has put it on the church */
   }
   @media (max-width: 900px) {
-    .nav { grid-template-columns: auto 1fr; }
-    .ticker { justify-self: end; }
-    .nav-links { display: none; }
+    .nav-links { gap: 1.1rem; }
+  }
+  @media (max-width: 560px) {
+    .ticker.tba span { display: none; }   /* phones: just the month, so About and FAQ fit beside it */
+    .nav { grid-template-columns: auto 1fr auto; gap: 0.75rem; padding-left: 1rem; padding-right: 1rem; }
+    .logo { font-size: 1.15rem; }
+    .ticker b { font-size: 1.2rem; }
+    .nav-links { gap: 0.9rem; font-size: 0.9rem; }
   }
   @media (max-width: 520px) {
     .two { grid-template-columns: 1fr; }
@@ -310,9 +331,8 @@
     <a class="logo" href="/"><span>way</span>hacks27</a>
     <div class="ticker"><b id="days-num">--</b><span id="days-word">days to kickoff</span></div>
     <nav class="nav-links" aria-label="Main">
-      <a href="#about">About</a>
-      <a href="/sponsor" data-panel="sponsor">Sponsors</a>
-      <a href="#faq">FAQ</a>
+      <a href="/about" data-panel="about">About</a>
+      <a href="/faq" data-panel="faq">FAQ</a>
     </nav>
   </header>
 
@@ -417,18 +437,6 @@
               <label for="teammates">Who's on your team? <i>(up to 4 people; each one registers on their own)</i></label>
               <textarea id="teammates" name="teammates" maxlength="500"></textarea>
             </div>
-            <div class="field" role="radiogroup" aria-labelledby="shirt-l">
-              <span class="label" id="shirt-l">T-shirt size</span>
-              <div class="choices wrap" style="--n:6" data-group="shirt">
-                <label><input type="radio" name="shirt" value="XS">XS</label>
-                <label><input type="radio" name="shirt" value="S">S</label>
-                <label><input type="radio" name="shirt" value="M">M</label>
-                <label><input type="radio" name="shirt" value="L">L</label>
-                <label><input type="radio" name="shirt" value="XL">XL</label>
-                <label><input type="radio" name="shirt" value="XXL">XXL</label>
-              </div>
-              <p class="err" id="shirt-err"></p>
-            </div>
             <div class="field"><label for="dietary">Allergies or food needs <i>(optional)</i></label><input type="text" id="dietary" name="dietary" maxlength="300"></div>
           </div>
         </fieldset>
@@ -489,6 +497,45 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
       </a>
       <p class="fine">Tell us which option interests you, or something else you have in mind. We'll reply within a few days with next steps.</p>
+    </div>
+  </aside>
+
+  <aside class="reg left" id="about" aria-labelledby="about-title">
+    <div class="reg-inner">
+      <button class="reg-close" type="button" data-close>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        Back
+      </button>
+      <h2 class="reg-title" id="about-title" tabindex="-1">About <span class="mono">wayhacks27</span></h2>
+      <p class="reg-lede">wayhacks27 is a free, one-day hackathon for Wayland High School students, run by students at the school.</p>
+      <p class="reg-when"><b>February 2027, date coming soon</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
+      <ul class="qa">
+        <li><h3>What happens</h3><p>You spend the day building something you care about, on your own or with a team: an app, a website, a game, a tool or anything else. At the end, teams show what they made.</p></li>
+        <li><h3>Who it's for</h3><p>Students in grades 9 to 12 at Wayland High School, from people writing their first line of code to ones who already ship their own projects.</p></li>
+        <li><h3>Who runs it</h3><p>Students at Wayland High School plan and run wayhacks27. Sponsors help pay for the food, the prizes and the day.</p></li>
+        <li><h3>Get in touch</h3><p>Email <a href="mailto:hello@wayhacks27.com">hello@wayhacks27.com</a> with questions, ideas or offers to help.</p></li>
+      </ul>
+    </div>
+  </aside>
+
+  <aside class="reg left" id="faq" aria-labelledby="faq-title">
+    <div class="reg-inner">
+      <button class="reg-close" type="button" data-close>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        Back
+      </button>
+      <h2 class="reg-title" id="faq-title" tabindex="-1">Questions about <span class="mono">wayhacks27</span></h2>
+      <ul class="qa">
+        <li><h3>Who can come?</h3><p>Any Wayland High School student in grades 9 to 12.</p></li>
+        <li><h3>How much does it cost?</h3><p>Nothing. wayhacks27 is free.</p></li>
+        <li><h3>Do I need to know how to code?</h3><p>No. You don't need to have coded before, and beginners are welcome.</p></li>
+        <li><h3>When and where is it?</h3><p>One day in February 2027 at the Wayland Free Public Library, 5 Concord Road. The exact date is coming soon, and everyone who registers will get it by email.</p></li>
+        <li><h3>Can I come with friends?</h3><p>Yes. Come solo or with a team of up to 4 people. Each person registers on their own.</p></li>
+        <li><h3>What should I bring?</h3><p>A laptop and its charger. We'll email everyone who registers the full list before the day.</p></li>
+        <li><h3>Will there be food?</h3><p>We're planning to feed everyone. Tell us about allergies or food needs when you sign up.</p></li>
+        <li><h3>Does my parent or guardian need to know?</h3><p>Yes. The sign-up form asks for their name and email, and we'll keep them updated too.</p></li>
+        <li><h3>I have another question.</h3><p>Email <a href="mailto:hello@wayhacks27.com">hello@wayhacks27.com</a> and we'll get back to you.</p></li>
+      </ul>
     </div>
   </aside>
   <canvas id="ring" aria-hidden="true"></canvas>
@@ -559,9 +606,12 @@
   const PANELS = {
     register: { el: regPanel, title: 'Register · wayhacks27', heading: 'reg-title', btn: document.querySelector('.cta') },
     sponsor: { el: document.getElementById('spon'), title: 'Sponsor · wayhacks27', heading: 'spon-title', btn: document.querySelector('.ghost') },
+    about: { el: document.getElementById('about'), title: 'About · wayhacks27', heading: 'about-title', btn: document.querySelector('.nav-links [data-panel=about]'), side: 'left' },
+    faq: { el: document.getElementById('faq'), title: 'FAQ · wayhacks27', heading: 'faq-title', btn: document.querySelector('.nav-links [data-panel=faq]'), side: 'left' },
   };
   const HOME_TITLE = 'wayhacks27 · A hackathon in Wayland, MA';
-  const pathPanel = () => (location.pathname.match(/^\/(register|sponsor)\/?$/) || [])[1] || null;
+  const pathPanel = () => (location.pathname.match(/^\/(register|sponsor|about|faq)\/?$/) || [])[1] || null;
+  const sideOf = (name) => PANELS[name].side || 'right';
   const openPanel = () => (html.classList.contains('reg-open') ? html.dataset.panel : null);
   const setNavH = () => html.style.setProperty('--nav-h', navEl.offsetHeight + 'px');
   setNavH(); addEventListener('resize', setNavH);
@@ -573,8 +623,9 @@
     const cur = openPanel();
     if (cur === name) return;
     if (push) history.pushState({ panel: name }, '', name ? '/' + name : '/');
-    if (name) html.dataset.panel = name;
-    if (!cur || !name) {                           // opening from home, or closing: the full slide
+    const switchingSides = cur && name && sideOf(cur) !== sideOf(name);
+    if (name) { html.dataset.panel = name; html.dataset.side = sideOf(name); }
+    if (!cur || !name || switchingSides) {         // opening from home, closing, or crossing to the other side: the full slide
       if (name) scrollTo(0, 0);
       if (!reduceMotion) {
         html.classList.add('reg-moving');
@@ -586,7 +637,7 @@
     }
     syncAria();
     document.title = name ? PANELS[name].title : HOME_TITLE;
-    requestAnimationFrame(() => (name ? document.getElementById(PANELS[name].heading) : PANELS[cur].btn).focus({ preventScroll: true }));
+    requestAnimationFrame(() => (name ? document.getElementById(PANELS[name].heading) : PANELS[cur].btn)?.focus({ preventScroll: true }));
   }
   function closeReg() { if (history.state && history.state.panel) history.back(); else setPanel(null, true); }
   document.querySelectorAll('a[data-panel]').forEach((a) => a.addEventListener('click', (e) => {
@@ -635,7 +686,6 @@
     else if (v.guardian_email.toLowerCase() === v.email.toLowerCase()) e.guardian_email = 'Use a different email from your own.';
     if (!v.experience) e.experience = 'Choose how much you have coded.';
     if (!v.team) e.team = 'Choose solo, a team, or not sure yet.';
-    if (!v.shirt) e.shirt = 'Choose a T-shirt size.';
     if (!v.guardian_knows) e.guardian_knows = 'Check this once your parent or guardian knows.';
     return e;
   }
@@ -875,6 +925,8 @@
     offX = Math.round((stacked ? cssW / 2 : cssW * 0.6) - cols * cellW / 2);
     // With the sign-up panel open the church moves to the middle of the left half.
     stage.style.setProperty('--reg-shift', stacked ? '0px' : Math.round(cssW * 0.25 - (offX + cols * cellW / 2)) + 'px');
+    // With About or FAQ open it moves to the middle of the right half instead.
+    stage.style.setProperty('--side-shift', stacked ? '0px' : Math.round(cssW * 0.75 - (offX + cols * cellW / 2)) + 'px');
 
     shown = new Uint8Array(cols * drawRows);
     edge = []; edgeAt = 0; sparks = []; drift = [];
