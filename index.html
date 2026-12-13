@@ -53,7 +53,7 @@
     padding: 0 clamp(1.25rem, 4vw, 3rem);
     min-height: calc(100svh - 64px);
   }
-  .copy { position: relative; z-index: 1; width: min(44rem, 58%); padding-top: clamp(2.5rem, 8vh, 6rem); }
+  .copy { position: relative; z-index: 1; width: min(46rem, 58%); padding-top: clamp(2.5rem, 8vh, 6rem); }
   h1 {
     margin: 0; max-width: 11.5ch;
     font-family: "Hanken Grotesk", sans-serif; font-weight: 500;
@@ -75,7 +75,7 @@
   .lede { margin: 1.75rem 0 0; max-width: 30rem; color: var(--muted); font-size: 1.15rem; }
 
   /* Button bar: one wide light button, then square icon buttons */
-  .bar { display: flex; gap: 0.9rem; margin-top: 2.25rem; flex-wrap: wrap; }
+  .bar { display: flex; gap: 0.6rem; margin-top: 2.25rem; flex-wrap: wrap; }
   .cta {
     display: inline-flex; align-items: center; gap: 0.9rem;
     height: 4rem; padding: 0 1.75rem;
@@ -87,7 +87,7 @@
   .cta svg { width: 1.15rem; height: 1.15rem; transition: transform .15s ease; }
   .cta:hover svg { transform: translate(2px, -2px); }
   .square {
-    width: 4rem; height: 4rem; display: grid; place-items: center;
+    width: 3.6rem; height: 4rem; display: grid; place-items: center;
     background: var(--raise); border: 1px solid var(--line); color: var(--text);
     transition: border-color .15s ease, color .15s ease;
   }
@@ -108,22 +108,26 @@
   }
   .square.copied .copied-tip { opacity: 1; }
 
-  /* Countdown to kickoff */
-  .countdown { position: relative; z-index: 1; margin-top: auto; padding: 2.5rem 0 2.75rem; }
-  .count { display: flex; gap: clamp(1.25rem, 3vw, 3rem); }
-  .count div { display: flex; flex-direction: column; }
-  .count span {
-    font-family: "Hanken Grotesk", sans-serif; font-weight: 500; font-variant-numeric: tabular-nums;
-    font-size: clamp(3.2rem, 7vw, 6.6rem); line-height: 0.9; letter-spacing: -0.045em;
+  /* Days to go, built into the church; the venue sits under it */
+  .days-tag {
+    position: absolute; transform: translate(-50%, 0); pointer-events: none; z-index: 1;
+    background: var(--bg); border: 1px solid var(--line); padding: 0.2rem 0.55rem;
+    font-size: 0.8rem; color: var(--muted); white-space: nowrap; opacity: 0; transition: opacity .6s ease;
   }
-  .count div:last-child span { color: var(--orange); }
-  .count small { margin-top: 0.6rem; color: var(--muted); font-size: 0.9rem; }
-  .venue { position: relative; margin: 1.5rem 0 0; padding-left: 1.3rem; font-size: 1.05rem; }
-  .venue::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 0.55rem; height: 0.55rem; background: var(--orange); }
-  .venue span { margin-left: 0.6rem; color: var(--muted); }
+  .days-tag.show { opacity: 1; }
+  .venue {
+    position: absolute; z-index: 1; transform: translateX(-50%); margin: 0; text-align: center;
+    font-size: 1rem; line-height: 1.45; white-space: nowrap;
+  }
+  .venue b { font-weight: 500; }
+  .venue b::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.55rem; background: var(--orange); vertical-align: 0.08em; }
+  .venue span { display: block; color: var(--muted); }
 
   /* Cursor trail, over the whole page */
   #trail { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  /* The pointer becomes a ring of characters (mouse and trackpad only) */
+  #ring { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1000; }
+  html.ring-cursor, html.ring-cursor * { cursor: none !important; }
 
   /* Church */
   .stage { position: absolute; inset: 0; overflow: hidden; }
@@ -132,15 +136,17 @@
   /* Mid-size screens: tighter buttons so the bar stays on one line. */
   @media (min-width: 1151px) and (max-width: 1340px) {
     .bar { gap: 0.6rem; }
-    .cta, .ghost { padding: 0 1.15rem; height: 3.4rem; font-size: 1.1rem; }
-    .square { width: 3.4rem; height: 3.4rem; }
+    .bar { gap: 0.5rem; }
+    .cta, .ghost { padding: 0 1rem; height: 3.3rem; font-size: 1.05rem; }
+    .square { width: 3rem; height: 3.3rem; }
   }
   @media (max-width: 1150px) {
     .hero { min-height: 0; }
     .copy { width: auto; max-width: 40rem; padding-top: 2.5rem; }
-    .countdown { margin-top: 0; padding: 2.75rem 0 0; }
-    .stage { position: relative; inset: auto; margin: 1.5rem 0 2rem; }
-    #church { position: static; }
+    #church { top: 0; }
+    .venue { white-space: normal; width: max-content; max-width: calc(100% - 2.5rem); }
+    /* Text sits over the church here, so give it a soft dark halo. */
+    .copy h1, .copy .lede { text-shadow: 0 0 14px var(--bg), 0 0 6px var(--bg), 0 0 2px var(--bg); }
   }
   @media (max-width: 900px) {
     .nav-links { display: none; }
@@ -149,8 +155,6 @@
     .cta { flex: 1 0 100%; justify-content: space-between; }
     .ghost { flex: 1 0 100%; }
     .square { flex: 1; width: auto; }
-    .count { gap: 1.1rem; }
-    .venue span { display: block; margin-left: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
     .cursor { animation: none; }
@@ -189,6 +193,9 @@
         <a class="square" href="#discord" aria-label="wayhacks27 on Discord">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.042-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
         </a>
+        <a class="square" href="https://github.com/nathaniel-feldman/wayhacks27" target="_blank" rel="noopener" aria-label="wayhacks27 source code on GitHub">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        </a>
         <button class="square" type="button" id="copy-email" data-email="hello@wayhacks27.com" aria-label="Copy the wayhacks27 email address">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="m3.5 6 8.5 7 8.5-7"/></svg>
           <span class="copied-tip" role="status">Email copied</span>
@@ -196,21 +203,14 @@
       </div>
     </div>
 
-    <section class="countdown" aria-label="Countdown to kickoff">
-      <div class="count">
-        <div><span id="cd-days">000</span><small>days</small></div>
-        <div><span id="cd-hours">00</span><small>hours</small></div>
-        <div><span id="cd-mins">00</span><small>minutes</small></div>
-        <div><span id="cd-secs">00</span><small>seconds</small></div>
-      </div>
-      <p class="venue">Saturday, April 10, 2027 at 9 AM <span>Wayland Free Public Library, 5 Concord Road</span></p>
-    </section>
-
     <div class="stage" id="stage">
       <canvas id="church" role="img" aria-label="The church at Wayland Town Center, drawn in text characters"></canvas>
+      <div class="days-tag" id="days-tag">days to kickoff</div>
+      <p class="venue" id="venue"><b>Saturday, April 10, 2027 at 9 AM</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
     </div>
   </main>
   <canvas id="trail" aria-hidden="true"></canvas>
+  <canvas id="ring" aria-hidden="true"></canvas>
 
 <script>
 (() => {
@@ -237,17 +237,10 @@
     setTimeout(tick, 2600);
   }
 
-  /* ---------- Countdown to kickoff ---------- */
+  /* ---------- Days to kickoff ---------- */
   // PLACEHOLDER: swap in the real kickoff time when it is set.
   const KICKOFF = new Date('2027-04-10T09:00:00-04:00');
-  const cd = ['days', 'hours', 'mins', 'secs'].map(k => document.getElementById('cd-' + k));
-  function tickCountdown() {
-    let t = Math.max(0, Math.floor((KICKOFF - Date.now()) / 1000));
-    const parts = [Math.floor(t / 86400), Math.floor(t / 3600) % 24, Math.floor(t / 60) % 60, t % 60];
-    parts.forEach((v, i) => { cd[i].textContent = i === 0 ? String(v) : String(v).padStart(2, '0'); });
-    setTimeout(tickCountdown, 1000 - (Date.now() % 1000) + 5);
-  }
-  tickCountdown();
+  const daysLeft = () => Math.max(0, Math.floor((KICKOFF - Date.now()) / 86400000));
 
   /* ---------- Email button copies the address ---------- */
   const emailBtn = document.getElementById('copy-email');
@@ -267,6 +260,7 @@
   const canvas = document.getElementById('church');
   const ctx = canvas.getContext('2d');
   const stage = document.getElementById('stage');
+  const hero = document.querySelector('.hero');
   const MONO = '"IBM Plex Mono", ui-monospace, monospace';
   const RAMP = '.:-=+*#%@';          // light wall → dark window
   const GLITCH = '01<>/\\{}[]#$%&*+=?';
@@ -421,6 +415,7 @@
     const rgb = '#%@'.includes(ch) ? ORANGE : LIGHT;
     return `rgba(${rgb},${((0.42 + 0.58 * lv) * (0.15 + 0.85 * f)).toFixed(3)})`;
   }
+  const DIGIT_CH = '#@%&$';
   const glitch = () => GLITCH[(Math.random() * GLITCH.length) | 0];
   const setFont = (c) => { c.font = `500 ${fontPx}px ${MONO}`; c.textBaseline = 'top'; };
 
@@ -428,12 +423,13 @@
     if (!img) return;
     dpr = Math.min(devicePixelRatio || 1, 2);
     const stacked = isStacked();
+    hero.style.minHeight = ''; canvas.style.top = '';
     const cssW = stage.clientWidth;
     const cols = stacked ? (cssW < 520 ? 120 : 150) : 170;
     grid = buildGrid(img, cols);
     drawRows = Math.ceil(grid.rows * VISIBLE);
     const byWidth = (stacked ? cssW : cssW * 0.48) / (cols * 0.6);
-    const byHeight = stacked ? Infinity : (stage.clientHeight - canvas.offsetTop - 8) / drawRows;
+    const byHeight = stacked ? Infinity : (stage.clientHeight - canvas.offsetTop - 84) / drawRows;
     fontPx = Math.max(3.5, Math.min(9, byWidth, byHeight));
     cellW = fontPx * 0.6; cellH = fontPx;
     const cssH = drawRows * cellH;
@@ -443,9 +439,18 @@
 
     shown = new Uint8Array(cols * drawRows);
     edge = []; edgeAt = 0; sparks = []; drift = [];
+    buildDaysMask();
+    if (stacked) {
+      // Spire and tower behind the copy; the day count just below the buttons.
+      const bar = document.querySelector('.copy .bar');
+      const barBottom = bar.getBoundingClientRect().bottom - hero.getBoundingClientRect().top;
+      const t = dbox ? Math.max(0, Math.round(barBottom + 28 - dbox.y0 * cellH)) : 0;
+      canvas.style.top = t + 'px';
+    }
     const now = performance.now();
     for (let y = 0; y < drawRows; y++) for (let x = 0; x < cols; x++) {
       const i = y * cols + x;
+      if (dmask[i] === 2) { shown[i] = 1; continue; }
       if (grid.chars[i] === ' ') continue;
       const f = fadeAt(x, y);
       if (f >= 0.97) shown[i] = 1;
@@ -458,13 +463,72 @@
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     setFont(sctx);
     for (let y = 0; y < drawRows; y++) for (let x = 0; x < cols; x++) paintCell(x, y);
+    placeLabels();
   }
+
+  // The number of days left, set into the tower below the clock as bright characters.
+  const rowOf = (py) => (py - CROP.y) / CROP.h * grid.fullRows - grid.first;
+  const colOf = (px) => (px - CROP.x) / CROP.w * grid.cols;
+  let dmask = null, dbox = null, shownDays = -1;
+  function buildDaysMask() {
+    const cols = grid.cols;
+    dmask = new Uint8Array(cols * drawRows);
+    shownDays = daysLeft();
+    const y0 = Math.round(rowOf(712)), y1 = Math.min(drawRows - 1, Math.round(rowOf(814)));
+    const cx = Math.round(colOf(1000));
+    let L = 0, R = cols - 1;
+    for (let y = y0; y <= y1; y++) {           // the narrowest stretch of tower across these rows
+      let l = cx, r = cx;
+      while (l > 0 && grid.chars[y * cols + l - 1] !== ' ') l--;
+      while (r < cols - 1 && grid.chars[y * cols + r + 1] !== ' ') r++;
+      L = Math.max(L, l); R = Math.min(R, r);
+    }
+    L += 1; R -= 1;
+    const w = R - L + 1, h = y1 - y0 + 1;
+    if (w < 6 || h < 5) { dbox = null; return; }
+    const S = 10, oc = document.createElement('canvas');
+    oc.width = Math.ceil(w * 0.6 * S); oc.height = h * S;
+    const o = oc.getContext('2d'), text = String(shownDays);
+    let size = h * S / 0.72;
+    o.font = `600 ${size}px "Hanken Grotesk", sans-serif`;
+    size *= Math.min(1, (oc.width * 0.94) / o.measureText(text).width);
+    o.font = `600 ${size}px "Hanken Grotesk", sans-serif`;
+    const m = o.measureText(text);
+    o.textAlign = 'center';
+    o.fillText(text, oc.width / 2, (oc.height + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+    const px = o.getImageData(0, 0, oc.width, oc.height).data;
+    for (let y = y0; y <= y1; y++) for (let x = L; x <= R; x++) {
+      const sx = Math.floor((x - L + 0.5) * 0.6 * S), sy = Math.floor((y - y0 + 0.5) * S);
+      dmask[y * cols + x] = px[(sy * oc.width + sx) * 4 + 3] > 110 ? 2 : 1;
+    }
+    dbox = { L, R, y0, y1 };
+    canvas.setAttribute('aria-label', `The church at Wayland Town Center, drawn in text characters, with ${shownDays} days to kickoff on its tower`);
+  }
+
+  function placeLabels() {
+    const tag = document.getElementById('days-tag'), venue = document.getElementById('venue');
+    const top = canvas.offsetTop, left = canvas.offsetLeft;
+    if (dbox) {
+      tag.style.left = (left + offX + (dbox.L + dbox.R + 1) / 2 * cellW) + 'px';
+      tag.style.top = (top + (dbox.y1 + 1.6) * cellH) + 'px';
+      tag.textContent = shownDays === 1 ? 'day to kickoff' : 'days to kickoff';
+    }
+    venue.style.left = (offX + grid.cols * cellW / 2) + 'px';
+    venue.style.top = (top + drawRows * cellH + 10) + 'px';
+    if (isStacked()) hero.style.minHeight = (top + drawRows * cellH + venue.offsetHeight + 40) + 'px';
+  }
+  setInterval(() => { if (grid && daysLeft() !== shownDays) { layout(); drewStill = false; } }, 60000);
 
   function paintCell(x, y) {
     if (x < 0 || y < 0 || x >= grid.cols || y >= drawRows) return;
-    const i = y * grid.cols + x;
+    const i = y * grid.cols + x, m = dmask[i];
+    if (m === 2) {                                   // part of the day count
+      sctx.fillStyle = `rgba(${ORANGE},0.97)`;
+      sctx.fillText(DIGIT_CH[(hash(x, y) * DIGIT_CH.length) | 0], offX + x * cellW, y * cellH);
+      return;
+    }
     if (!shown[i]) return;
-    sctx.fillStyle = styleFor(grid.chars[i], grid.level[i], fadeAt(x, y));
+    sctx.fillStyle = m === 1 ? `rgba(${LIGHT},0.14)` : styleFor(grid.chars[i], grid.level[i], fadeAt(x, y));
     sctx.fillText(grid.chars[i], offX + x * cellW, y * cellH);
   }
 
@@ -593,7 +657,7 @@
       }
       return;
     }
-    if (revealing) revealing = false;
+    if (revealing) { revealing = false; document.getElementById('days-tag').classList.add('show'); }
     if (!reduceMotion) crumbleEdge(now);
     ctx.drawImage(still, 0, 0);
     if (reduceMotion) return;
@@ -665,7 +729,46 @@
     lastPt = p;
     if (!trailOn) { trailOn = true; requestAnimationFrame(tickTrail); }
   });
-  document.documentElement.addEventListener('pointerleave', () => { mouse.inside = false; lastPt = null; });
+  document.documentElement.addEventListener('pointerleave', () => { mouse.inside = false; lastPt = null; ringOn = false; });
+
+  // The pointer itself: a ring of characters that turns, widens over links and tightens on click.
+  const ring = document.getElementById('ring'), rctx = ring.getContext('2d');
+  const fine = matchMedia('(pointer: fine)').matches;
+  const RING_N = 12, ringChars = Array.from({ length: RING_N }, glitch);
+  let ringOn = false, rx = -100, ry = -100, rr = 12, overLink = false, pressed = false;
+  function sizeRing() {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    ring.width = innerWidth * d; ring.height = innerHeight * d;
+    rctx.setTransform(d, 0, 0, d, 0, 0);
+    rctx.font = `500 11px ${MONO}`; rctx.textAlign = 'center'; rctx.textBaseline = 'middle';
+  }
+  function drawRing(now) {
+    rctx.clearRect(0, 0, innerWidth, innerHeight);
+    if (ringOn) {
+      rr += ((overLink ? 21 : 12) * (pressed ? 0.7 : 1) - rr) * 0.3;
+      const turn = reduceMotion ? 0 : now * (overLink ? 0.003 : 0.0012);
+      rctx.fillStyle = `rgb(${ORANGE})`;
+      for (let k = 0; k < RING_N; k++) {
+        if (!reduceMotion && Math.random() < 0.03) ringChars[k] = glitch();
+        const a = turn + k / RING_N * 6.2832;
+        rctx.fillText(ringChars[k], rx + Math.cos(a) * rr, ry + Math.sin(a) * rr);
+      }
+      rctx.fillRect(rx - 1.5, ry - 1.5, 3, 3);
+    }
+    requestAnimationFrame(drawRing);
+  }
+  if (fine) {
+    document.documentElement.classList.add('ring-cursor');
+    sizeRing(); addEventListener('resize', sizeRing);
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      rx = e.clientX; ry = e.clientY; ringOn = true;
+      overLink = !!e.target.closest('a, button');
+    });
+    addEventListener('pointerdown', () => { pressed = true; });
+    addEventListener('pointerup', () => { pressed = false; });
+    requestAnimationFrame(drawRing);
+  }
   new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(canvas);
   let resizeTimer;
   addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { layout(); drewStill = false; }, 120); });
@@ -673,11 +776,13 @@
   Promise.all([
     loadImage('assets/church.jpg'),
     document.fonts.load(`500 10px ${MONO}`).catch(() => {}),
+    document.fonts.load('600 40px "Hanken Grotesk"').catch(() => {}),
   ]).then(([i]) => {
     img = i;
     layout();
     startTime = performance.now();
     revealing = !reduceMotion;
+    if (!revealing) document.getElementById('days-tag').classList.add('show');
     requestAnimationFrame(frame);
   });
 })();
