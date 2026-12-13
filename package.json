@@ -1,0 +1,8 @@
+{
+  "name": "wayhacks27",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  }
+}

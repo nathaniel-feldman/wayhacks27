@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register · wayhacks27</title>
+<meta name="description" content="Register for wayhacks27, a free hackathon for Wayland High School students.">
+<meta name="theme-color" content="#1c1c1b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1c1c1b; --raise: #232322; --line: #383836;
+    --text: #f2f1ed; --muted: #9a9993; --orange: #ff6b1a;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --pad: clamp(1.25rem, 4vw, 3rem);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: 1.0625rem; line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+  ::selection { background: var(--orange); color: #121211; }
+  [hidden] { display: none !important; }
+
+  /* Nav (same as the home page) */
+  .nav {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
+    padding: 1.15rem var(--pad); border-bottom: 1px solid var(--line);
+  }
+  .logo { font-family: "Hanken Grotesk", sans-serif; font-weight: 600; font-size: 1.3rem; letter-spacing: -0.03em; text-decoration: none; line-height: 1; }
+  .logo span { color: var(--orange); }
+  .ticker { justify-self: center; display: flex; align-items: baseline; gap: 0.5rem; color: var(--muted); font-size: 0.95rem; white-space: nowrap; }
+  .ticker b { font-family: "Hanken Grotesk", sans-serif; font-weight: 600; font-size: 1.45rem; line-height: 1; color: var(--orange); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .nav-links { justify-self: end; display: flex; gap: 1.75rem; font-size: 0.95rem; color: var(--muted); }
+  .nav-links a { text-decoration: none; }
+  .nav-links a:hover { color: var(--text); }
+
+  /* Two columns: what you're signing up for, then the form */
+  .page {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 38rem);
+    gap: clamp(2.5rem, 7vw, 7rem); padding: clamp(2.5rem, 7vh, 5rem) var(--pad) 6rem;
+    max-width: 88rem; margin: 0 auto;
+  }
+  .intro { align-self: start; position: sticky; top: 2.5rem; }
+  h1 {
+    margin: 0; font-family: "Hanken Grotesk", sans-serif; font-weight: 500;
+    font-size: clamp(2.75rem, 5.2vw, 5rem); line-height: 0.95; letter-spacing: -0.045em;
+  }
+  h1 .mono { display: block; margin-top: 0.1em; color: var(--orange); font-family: var(--mono); font-size: 0.8em; letter-spacing: -0.05em; }
+  .cursor { display: inline-block; width: 0.55em; height: 0.9em; margin-left: 0.05em; background: var(--orange); vertical-align: -0.1em; animation: blink 1.05s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .lede { margin: 1.75rem 0 0; max-width: 28rem; color: var(--muted); font-size: 1.15rem; }
+  .venue { margin: 2.25rem 0 0; display: inline-block; border: 1px solid var(--line); padding: 0.65rem 1.1rem; font-size: 1rem; line-height: 1.45; }
+  .venue b { font-weight: 500; }
+  .venue b::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.55rem; background: var(--orange); vertical-align: 0.08em; }
+  .venue span { display: block; color: var(--muted); }
+  .fine { margin: 2rem 0 0; max-width: 26rem; color: var(--muted); font-size: 0.9rem; }
+
+  /* Form */
+  fieldset { border: 0; border-top: 1px solid var(--line); margin: 0 0 2.5rem; padding: 1.75rem 0 0; min-width: 0; }
+  legend { float: left; width: 100%; padding: 0; margin-bottom: 1.25rem; font-family: "Hanken Grotesk", sans-serif; font-weight: 500; font-size: 1.45rem; letter-spacing: -0.02em; }
+  legend small { display: block; margin-top: 0.2rem; font-family: "IBM Plex Sans", sans-serif; font-weight: 400; font-size: 0.95rem; letter-spacing: 0; color: var(--muted); }
+  .fields { clear: both; display: grid; gap: 1.25rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .field > label, .field > .label { display: block; margin-bottom: 0.45rem; font-size: 0.95rem; color: var(--muted); }
+  .field > label i, .field > .label i { font-style: normal; color: #6f6e69; }
+  input[type=text], input[type=email], input[type=tel], textarea {
+    width: 100%; height: 3.25rem; padding: 0 1rem;
+    background: var(--raise); border: 1px solid var(--line); border-radius: 0; color: var(--text);
+    font: inherit; font-size: 1rem; transition: border-color .15s ease;
+  }
+  textarea { height: auto; min-height: 5.5rem; padding: 0.8rem 1rem; resize: vertical; }
+  input:hover, textarea:hover { border-color: #4a4a47; }
+  input:focus, textarea:focus { outline: none; border-color: var(--orange); }
+  [aria-invalid=true] { border-color: var(--orange) !important; }
+
+  /* Choices: square buttons like the home page; the chosen one turns light */
+  .choices { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 0.5rem; }
+  .choices label {
+    position: relative; display: grid; place-items: center; min-height: 3.25rem; padding: 0.5rem 0.75rem; text-align: center;
+    background: var(--raise); border: 1px solid var(--line); cursor: pointer; line-height: 1.25;
+    font-family: "Hanken Grotesk", sans-serif; font-weight: 500; font-size: 1.05rem;
+    transition: border-color .15s ease, color .15s ease, background-color .15s ease;
+  }
+  .choices label:hover { border-color: var(--orange); color: var(--orange); }
+  .choices input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .choices label:has(input:checked) { background: var(--text); border-color: var(--text); color: #121211; }
+  .choices label:has(input:focus-visible) { outline: 2px solid var(--orange); outline-offset: 3px; }
+  .choices.invalid label { border-color: var(--orange); }
+
+  .field > label.check { display: flex; gap: 0.85rem; align-items: flex-start; margin: 0; color: var(--text); font-size: 1rem; cursor: pointer; }
+  .check input { appearance: none; flex: none; width: 1.5rem; height: 1.5rem; margin: 0.1rem 0 0; background: var(--raise); border: 1px solid var(--line); cursor: pointer; display: grid; place-items: center; }
+  .check input:checked { background: var(--orange); border-color: var(--orange); }
+  .check input:checked::after { content: ""; width: 0.45rem; height: 0.8rem; border: solid #121211; border-width: 0 2px 2px 0; transform: translateY(-0.1rem) rotate(45deg); }
+  .check input:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+
+  .err { margin: 0.45rem 0 0; color: var(--orange); font-size: 0.9rem; }
+  .err:empty { display: none; }
+  .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+  .submit {
+    display: flex; width: 100%; align-items: center; justify-content: space-between; height: 4rem; padding: 0 1.75rem;
+    background: var(--text); color: #121211; border: 0; cursor: pointer;
+    font-family: "Hanken Grotesk", sans-serif; font-weight: 500; font-size: 1.2rem; letter-spacing: -0.01em;
+    transition: background-color .15s ease;
+  }
+  .submit:hover { background: #fff; }
+  .submit svg { width: 1.15rem; height: 1.15rem; transition: transform .15s ease; }
+  .submit:hover svg { transform: translate(2px, -2px); }
+  .submit[disabled] { opacity: 0.6; cursor: progress; }
+  .form-err { margin: 1rem 0 0; padding: 0.85rem 1rem; border: 1px solid var(--orange); color: var(--text); font-size: 0.95rem; }
+
+  /* After registering */
+  .done { border-top: 1px solid var(--line); padding-top: 1.75rem; }
+  .done h2 { margin: 0; font-family: "Hanken Grotesk", sans-serif; font-weight: 500; font-size: clamp(2rem, 3.6vw, 2.8rem); line-height: 1.05; letter-spacing: -0.035em; }
+  .done p { margin: 1rem 0 0; color: var(--muted); max-width: 30rem; }
+  .done a.back { display: inline-flex; margin-top: 2rem; height: 3.4rem; align-items: center; padding: 0 1.5rem; background: var(--raise); border: 1px solid var(--line); text-decoration: none; font-family: "Hanken Grotesk", sans-serif; font-weight: 500; font-size: 1.1rem; }
+  .done a.back:hover { border-color: var(--orange); color: var(--orange); }
+
+  /* Ring cursor, as on the home page, except over text boxes */
+  #ring { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1000; }
+  html.ring-cursor, html.ring-cursor * { cursor: none !important; }
+  html.ring-cursor input[type=text], html.ring-cursor input[type=email], html.ring-cursor input[type=tel], html.ring-cursor textarea { cursor: text !important; }
+
+  @media (max-width: 1000px) {
+    .page { grid-template-columns: minmax(0, 1fr); max-width: 42rem; }
+    .intro { position: static; }
+  }
+  @media (max-width: 900px) {
+    .nav { grid-template-columns: auto 1fr; }
+    .ticker { justify-self: end; }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 520px) {
+    .two { grid-template-columns: 1fr; }
+    .choices.wrap { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+</style>
+</head>
+<body>
+  <header class="nav">
+    <a class="logo" href="/"><span>way</span>hacks27</a>
+    <div class="ticker"><b id="days-num">--</b><span id="days-word">days to kickoff</span></div>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/#about">About</a>
+      <a href="/#sponsors">Sponsors</a>
+      <a href="/#faq">FAQ</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="intro">
+      <h1>Sign up for <span class="mono">wayhacks27<span class="cursor" aria-hidden="true"></span></span></h1>
+      <p class="lede">For Wayland High School students in grades 9 to 12. It's free, and you don't need to have coded before.</p>
+      <p class="venue"><b>Saturday, April 10, 2027 @ 9 AM</b><span>Wayland Free Public Library, 5 Concord Road</span></p>
+      <p class="fine">We use what you enter here only to run wayhacks27: to plan the day and to email you and your parent or guardian about it.</p>
+    </div>
+
+    <div>
+      <form id="form" novalidate>
+        <fieldset>
+          <legend>You</legend>
+          <div class="fields">
+            <div class="two">
+              <div class="field"><label for="first_name">First name</label><input type="text" id="first_name" name="first_name" autocomplete="given-name" maxlength="80" required><p class="err" id="first_name-err"></p></div>
+              <div class="field"><label for="last_name">Last name</label><input type="text" id="last_name" name="last_name" autocomplete="family-name" maxlength="80" required><p class="err" id="last_name-err"></p></div>
+            </div>
+            <div class="field"><label for="email">Email <i>(one you check; we'll send event details here)</i></label><input type="email" id="email" name="email" autocomplete="email" maxlength="200" required><p class="err" id="email-err"></p></div>
+            <div class="field" role="radiogroup" aria-labelledby="grade-l">
+              <span class="label" id="grade-l">Grade this school year</span>
+              <div class="choices" data-group="grade">
+                <label><input type="radio" name="grade" value="9">9th</label>
+                <label><input type="radio" name="grade" value="10">10th</label>
+                <label><input type="radio" name="grade" value="11">11th</label>
+                <label><input type="radio" name="grade" value="12">12th</label>
+              </div>
+              <p class="err" id="grade-err"></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Parent or guardian<small>We'll email them the details too.</small></legend>
+          <div class="fields">
+            <div class="field"><label for="guardian_name">Their name</label><input type="text" id="guardian_name" name="guardian_name" maxlength="160" required><p class="err" id="guardian_name-err"></p></div>
+            <div class="two">
+              <div class="field"><label for="guardian_email">Their email</label><input type="email" id="guardian_email" name="guardian_email" maxlength="200" required><p class="err" id="guardian_email-err"></p></div>
+              <div class="field"><label for="guardian_phone">Their phone <i>(optional)</i></label><input type="tel" id="guardian_phone" name="guardian_phone" maxlength="40"></div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>The weekend</legend>
+          <div class="fields">
+            <div class="field" role="radiogroup" aria-labelledby="exp-l">
+              <span class="label" id="exp-l">How much have you coded?</span>
+              <div class="choices" style="--n:3" data-group="experience">
+                <label><input type="radio" name="experience" value="none">Never</label>
+                <label><input type="radio" name="experience" value="some">A little</label>
+                <label><input type="radio" name="experience" value="lots">A lot</label>
+              </div>
+              <p class="err" id="experience-err"></p>
+            </div>
+            <div class="field" role="radiogroup" aria-labelledby="team-l">
+              <span class="label" id="team-l">Coming solo or with a team?</span>
+              <div class="choices" style="--n:3" data-group="team">
+                <label><input type="radio" name="team" value="solo">Solo</label>
+                <label><input type="radio" name="team" value="team">With a team</label>
+                <label><input type="radio" name="team" value="unsure">Not sure yet</label>
+              </div>
+              <p class="err" id="team-err"></p>
+            </div>
+            <div class="field" id="teammates-field" hidden>
+              <label for="teammates">Who's on your team? <i>(up to 4 people; each one registers on their own)</i></label>
+              <textarea id="teammates" name="teammates" maxlength="500"></textarea>
+            </div>
+            <div class="field" role="radiogroup" aria-labelledby="shirt-l">
+              <span class="label" id="shirt-l">T-shirt size</span>
+              <div class="choices wrap" style="--n:6" data-group="shirt">
+                <label><input type="radio" name="shirt" value="XS">XS</label>
+                <label><input type="radio" name="shirt" value="S">S</label>
+                <label><input type="radio" name="shirt" value="M">M</label>
+                <label><input type="radio" name="shirt" value="L">L</label>
+                <label><input type="radio" name="shirt" value="XL">XL</label>
+                <label><input type="radio" name="shirt" value="XXL">XXL</label>
+              </div>
+              <p class="err" id="shirt-err"></p>
+            </div>
+            <div class="field"><label for="dietary">Allergies or food needs <i>(optional)</i></label><input type="text" id="dietary" name="dietary" maxlength="300"></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <div class="fields">
+            <div class="field">
+              <label class="check"><input type="checkbox" id="guardian_knows" name="guardian_knows" value="yes"><span>My parent or guardian knows I'm signing up for wayhacks27.</span></label>
+              <p class="err" id="guardian_knows-err"></p>
+            </div>
+            <div class="trap" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
+            <button class="submit" type="submit">
+              <span id="submit-text">Register</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+            </button>
+            <p class="form-err" id="form-err" role="alert" hidden></p>
+          </div>
+        </fieldset>
+      </form>
+
+      <div class="done" id="done" hidden tabindex="-1">
+        <h2 id="done-title">You're registered.</h2>
+        <p id="done-text"></p>
+        <a class="back" href="/">Back to wayhacks27</a>
+      </div>
+    </div>
+  </main>
+  <canvas id="ring" aria-hidden="true"></canvas>
+
+<script>
+(() => {
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CONTACT = 'hello@wayhacks27.com';   // PLACEHOLDER, same as the home page
+
+  /* Days to kickoff */
+  const KICKOFF = new Date('2027-04-10T09:00:00-04:00');   // PLACEHOLDER
+  function showDays() {
+    const d = Math.max(0, Math.floor((KICKOFF - Date.now()) / 86400000));
+    document.getElementById('days-num').textContent = d;
+    document.getElementById('days-word').textContent = d === 1 ? 'day to kickoff' : 'days to kickoff';
+  }
+  showDays(); setInterval(showDays, 60000);
+
+  /* Form */
+  const form = document.getElementById('form');
+  const formErr = document.getElementById('form-err');
+  const submitBtn = form.querySelector('.submit');
+  const submitText = document.getElementById('submit-text');
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  const teammates = document.getElementById('teammates-field');
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'team') teammates.hidden = e.target.value !== 'team';
+    if (e.target.name) setError(e.target.name, '');
+  });
+  form.addEventListener('input', (e) => { if (e.target.name) setError(e.target.name, ''); });
+
+  function setError(name, msg) {
+    const err = document.getElementById(name + '-err');
+    if (!err) return;
+    err.textContent = msg;
+    const group = form.querySelector(`[data-group="${name}"]`);
+    if (group) group.classList.toggle('invalid', !!msg);
+    else {
+      const el = form.elements[name];
+      if (el) { el.setAttribute('aria-invalid', msg ? 'true' : 'false'); if (msg) el.setAttribute('aria-describedby', name + '-err'); }
+    }
+  }
+
+  function check(v) {
+    const e = {};
+    if (!v.first_name) e.first_name = 'Enter your first name.';
+    if (!v.last_name) e.last_name = 'Enter your last name.';
+    if (!EMAIL.test(v.email)) e.email = 'Enter an email address you check, like name@gmail.com.';
+    if (!v.grade) e.grade = 'Choose your grade.';
+    if (!v.guardian_name) e.guardian_name = "Enter your parent or guardian's name.";
+    if (!EMAIL.test(v.guardian_email)) e.guardian_email = "Enter your parent or guardian's email address.";
+    else if (v.guardian_email.toLowerCase() === v.email.toLowerCase()) e.guardian_email = 'Use a different email from your own.';
+    if (!v.experience) e.experience = 'Choose how much you have coded.';
+    if (!v.team) e.team = 'Choose solo, a team, or not sure yet.';
+    if (!v.shirt) e.shirt = 'Choose a T-shirt size.';
+    if (!v.guardian_knows) e.guardian_knows = 'Check this once your parent or guardian knows.';
+    return e;
+  }
+
+  function showErrors(errors) {
+    for (const [k, msg] of Object.entries(errors)) setError(k, msg);
+    const first = Object.keys(errors)[0];
+    if (!first) return;
+    const el = form.querySelector(`[name="${first}"]`);
+    el?.closest('.field')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    el?.focus({ preventScroll: true });
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    formErr.hidden = true;
+    const fd = new FormData(form);
+    const v = Object.fromEntries([...fd.entries()].map(([k, x]) => [k, typeof x === 'string' ? x.trim() : x]));
+    v.guardian_knows = form.elements.guardian_knows.checked;
+    const errors = check(v);
+    if (Object.keys(errors).length) { showErrors(errors); return; }
+
+    submitBtn.disabled = true; submitText.textContent = 'Registering…';
+    let res, body = {};
+    try {
+      res = await fetch('/api/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(v) });
+      body = await res.json().catch(() => ({}));
+    } catch { res = null; }
+    submitBtn.disabled = false; submitText.textContent = 'Register';
+
+    if (res && res.ok) return showDone(v);
+    if (res?.status === 422 && body.fields) return showErrors(body.fields);
+    if (res?.status === 409) {
+      showErrors({ email: 'This email is already registered. Use a different one, or email ' + CONTACT + ' to change your registration.' });
+      return;
+    }
+    formErr.textContent = res
+      ? `Your registration wasn't saved. Try again in a minute, or email ${CONTACT} and we'll sign you up.`
+      : "Your registration wasn't sent. Check your internet connection and try again.";
+    formErr.hidden = false;
+  });
+
+  function showDone(v) {
+    form.hidden = true;
+    const done = document.getElementById('done');
+    document.getElementById('done-title').textContent = `You're registered, ${v.first_name}.`;
+    document.getElementById('done-text').textContent =
+      `We'll email ${v.email} and ${v.guardian_email} with the schedule and what to bring before April 10.`;
+    done.hidden = false;
+    scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    done.focus({ preventScroll: true });
+  }
+
+  /* Ring cursor (mouse and trackpad only), hidden over text boxes */
+  const ORANGE = '255,107,26', MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const GLITCH = '01<>/\\{}[]#$%&*+=?';
+  const glitch = () => GLITCH[(Math.random() * GLITCH.length) | 0];
+  const ring = document.getElementById('ring'), rctx = ring.getContext('2d');
+  const RING_N = 12, ringChars = Array.from({ length: RING_N }, glitch);
+  let ringOn = false, rx = -100, ry = -100, rr = 12, overLink = false, pressed = false;
+  function sizeRing() {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    ring.width = innerWidth * d; ring.height = innerHeight * d;
+    rctx.setTransform(d, 0, 0, d, 0, 0);
+    rctx.font = `500 11px ${MONO}`; rctx.textAlign = 'center'; rctx.textBaseline = 'middle';
+  }
+  function drawRing(now) {
+    rctx.clearRect(0, 0, innerWidth, innerHeight);
+    if (ringOn) {
+      rr += ((overLink ? 21 : 12) * (pressed ? 0.7 : 1) - rr) * 0.3;
+      const turn = reduceMotion ? 0 : now * (overLink ? 0.003 : 0.0012);
+      rctx.fillStyle = `rgb(${ORANGE})`;
+      for (let k = 0; k < RING_N; k++) {
+        if (!reduceMotion && Math.random() < 0.03) ringChars[k] = glitch();
+        const a = turn + k / RING_N * 6.2832;
+        rctx.fillText(ringChars[k], rx + Math.cos(a) * rr, ry + Math.sin(a) * rr);
+      }
+      rctx.fillRect(rx - 1.5, ry - 1.5, 3, 3);
+    }
+    requestAnimationFrame(drawRing);
+  }
+  if (matchMedia('(pointer: fine)').matches) {
+    document.documentElement.classList.add('ring-cursor');
+    sizeRing(); addEventListener('resize', sizeRing);
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      rx = e.clientX; ry = e.clientY;
+      ringOn = !e.target.closest('input[type=text], input[type=email], input[type=tel], textarea');
+      overLink = !!e.target.closest('a, button, label');
+    });
+    document.documentElement.addEventListener('pointerleave', () => { ringOn = false; });
+    addEventListener('pointerdown', () => { pressed = true; });
+    addEventListener('pointerup', () => { pressed = false; });
+    document.fonts.load(`500 10px ${MONO}`).catch(() => {}).then(() => { sizeRing(); requestAnimationFrame(drawRing); });
+  }
+})();
+</script>
+</body>
+</html>
