@@ -437,6 +437,18 @@
               <label for="teammates">Who's on your team? <i>(up to 4 people; each one registers on their own)</i></label>
               <textarea id="teammates" name="teammates" maxlength="500"></textarea>
             </div>
+            <div class="field" role="radiogroup" aria-labelledby="shirt-l">
+              <span class="label" id="shirt-l">T-shirt size</span>
+              <div class="choices wrap" style="--n:6" data-group="shirt">
+                <label><input type="radio" name="shirt" value="XS">XS</label>
+                <label><input type="radio" name="shirt" value="S">S</label>
+                <label><input type="radio" name="shirt" value="M">M</label>
+                <label><input type="radio" name="shirt" value="L">L</label>
+                <label><input type="radio" name="shirt" value="XL">XL</label>
+                <label><input type="radio" name="shirt" value="XXL">XXL</label>
+              </div>
+              <p class="err" id="shirt-err"></p>
+            </div>
             <div class="field"><label for="dietary">Allergies or food needs <i>(optional)</i></label><input type="text" id="dietary" name="dietary" maxlength="300"></div>
           </div>
         </fieldset>
@@ -686,6 +698,7 @@
     else if (v.guardian_email.toLowerCase() === v.email.toLowerCase()) e.guardian_email = 'Use a different email from your own.';
     if (!v.experience) e.experience = 'Choose how much you have coded.';
     if (!v.team) e.team = 'Choose solo, a team, or not sure yet.';
+    if (!v.shirt) e.shirt = 'Choose a T-shirt size.';
     if (!v.guardian_knows) e.guardian_knows = 'Check this once your parent or guardian knows.';
     return e;
   }

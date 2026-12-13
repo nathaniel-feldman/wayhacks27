@@ -5,6 +5,7 @@ import { neon } from '@neondatabase/serverless';
 const GRADES = ['9', '10', '11', '12'];
 const EXPERIENCE = ['none', 'some', 'lots'];
 const TEAM = ['solo', 'team', 'unsure'];
+const SHIRTS = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 let ready = null;   // one table check per warm instance
@@ -23,12 +24,10 @@ function ensureTable(sql) {
       experience text not null,
       team text not null,
       teammates text,
-      shirt text,
+      shirt text not null,
       dietary text,
       guardian_knows boolean not null
     )`;
-    // T-shirt sizes are no longer asked for; older tables required one.
-    await sql`alter table registrations alter column shirt drop not null`;
     await sql`create unique index if not exists registrations_email_key on registrations (lower(email))`;
   })().catch((e) => { ready = null; throw e; });
   return ready;
@@ -49,6 +48,7 @@ export function validate(body) {
     experience: text(body.experience, 10),
     team: text(body.team, 10),
     teammates: text(body.teammates, 500),
+    shirt: text(body.shirt, 4),
     dietary: text(body.dietary, 300),
     guardian_knows: body.guardian_knows === true || body.guardian_knows === 'yes',
   };
@@ -62,6 +62,7 @@ export function validate(body) {
   else if (d.guardian_email === d.email) errors.guardian_email = 'Use a different email from your own.';
   if (!EXPERIENCE.includes(d.experience)) errors.experience = 'Choose how much you have coded.';
   if (!TEAM.includes(d.team)) errors.team = 'Choose solo, a team, or not sure yet.';
+  if (!SHIRTS.includes(d.shirt)) errors.shirt = 'Choose a T-shirt size.';
   if (!d.guardian_knows) errors.guardian_knows = 'Check this once your parent or guardian knows.';
   if (d.team !== 'team') d.teammates = '';
   return Object.keys(errors).length ? { errors } : { data: d };
@@ -87,11 +88,11 @@ export async function POST(request) {
     const rows = await sql`
       insert into registrations
         (first_name, last_name, email, grade, guardian_name, guardian_email, guardian_phone,
-         experience, team, teammates, dietary, guardian_knows)
+         experience, team, teammates, shirt, dietary, guardian_knows)
       values
         (${data.first_name}, ${data.last_name}, ${data.email}, ${Number(data.grade)}, ${data.guardian_name},
          ${data.guardian_email}, ${data.guardian_phone || null}, ${data.experience}, ${data.team},
-         ${data.teammates || null}, ${data.dietary || null}, ${data.guardian_knows})
+         ${data.teammates || null}, ${data.shirt}, ${data.dietary || null}, ${data.guardian_knows})
       on conflict ((lower(email))) do nothing
       returning id`;
     if (!rows.length) return reply(409, { error: 'duplicate' });
