@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wayhacks27 · A hackathon in Wayland, MA</title>
+<meta name="description" content="wayhacks27 is a hackathon in Wayland, Massachusetts. Come solo or bring a team. No experience needed.">
+<meta name="theme-color" content="#1c1c1b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1c1c1b;          /* dark grey page */
+    --raise: #232322;       /* square buttons */
+    --line: #383836;        /* hairlines */
+    --text: #f2f1ed;
+    --muted: #9a9993;
+    --orange: #ff6b1a;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: 1.0625rem; line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+
+  /* Nav */
+  .nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 1.15rem clamp(1.25rem, 4vw, 3rem);
+    border-bottom: 1px solid var(--line);
+    position: relative; z-index: 2; background: var(--bg);
+  }
+  .logo {
+    font-family: "Hanken Grotesk", sans-serif; font-weight: 600; font-size: 1.3rem;
+    letter-spacing: -0.03em; text-decoration: none; line-height: 1;
+  }
+  .logo span { color: var(--orange); }
+  .nav-links { display: flex; gap: 1.75rem; font-size: 0.95rem; color: var(--muted); }
+  .nav-links a { text-decoration: none; }
+  .nav-links a:hover { color: var(--text); }
+
+  /* Hero */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "copy stage" "facts stage";
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(1.5rem, 4vw, 4rem);
+    padding: 0 clamp(1.25rem, 4vw, 3rem);
+    min-height: calc(100svh - 64px);
+  }
+  .copy { grid-area: copy; padding-top: clamp(3rem, 9vh, 7rem); }
+  h1 {
+    margin: 0; max-width: 11.5ch;
+    font-family: "Hanken Grotesk", sans-serif; font-weight: 500;
+    font-size: clamp(3rem, 6.6vw, 6.4rem); line-height: 0.95; letter-spacing: -0.045em;
+  }
+  .typed { color: var(--orange); white-space: nowrap; }
+  .cursor {
+    display: inline-block; width: 0.42em; height: 0.78em; margin-left: 0.06em;
+    background: var(--orange); vertical-align: -0.04em;
+    animation: blink 1.05s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .lede { margin: 1.75rem 0 0; max-width: 31rem; color: var(--muted); font-size: 1.15rem; }
+
+  /* Button bar: one wide light button, then square icon buttons */
+  .bar { display: flex; gap: 0.9rem; margin-top: 2.25rem; flex-wrap: wrap; }
+  .cta {
+    display: inline-flex; align-items: center; gap: 0.9rem;
+    height: 4rem; padding: 0 1.75rem;
+    background: var(--text); color: #121211; text-decoration: none;
+    font-family: "Hanken Grotesk", sans-serif; font-weight: 500; font-size: 1.2rem; letter-spacing: -0.01em;
+    transition: background-color .15s ease;
+  }
+  .cta:hover { background: #fff; }
+  .cta svg { width: 1.15rem; height: 1.15rem; transition: transform .15s ease; }
+  .cta:hover svg { transform: translate(2px, -2px); }
+  .square {
+    width: 4rem; height: 4rem; display: grid; place-items: center;
+    background: var(--raise); border: 1px solid var(--line); color: var(--text);
+    transition: border-color .15s ease, color .15s ease;
+  }
+  .square:hover { border-color: var(--orange); color: var(--orange); }
+  .square svg { width: 1.45rem; height: 1.45rem; }
+
+  .facts {
+    grid-area: facts; align-self: start;
+    margin: 3rem 0 2.5rem; max-width: 31rem;
+    display: grid; grid-template-columns: 6rem 1fr;
+    border-top: 1px solid var(--line);
+    font-size: 0.98rem;
+  }
+  .facts dt, .facts dd { margin: 0; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+  .facts dt { color: var(--muted); font-family: var(--mono); font-size: 0.85rem; padding-top: 0.8rem; }
+
+  /* Church */
+  .stage { grid-area: stage; position: relative; padding-top: clamp(1.5rem, 4vh, 3rem); overflow: hidden; }
+  #church { display: block; width: 100%; }
+  .note {
+    position: absolute; right: 0; display: flex; align-items: center; gap: 0.5rem;
+    font-family: var(--mono); font-size: 0.75rem; color: var(--text);
+    transform: translateY(-50%); pointer-events: none;
+    opacity: 0; transition: opacity .6s ease;
+  }
+  .note.show { opacity: 1; }
+  .note::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--orange); box-shadow: 0 0 0 3px rgba(255,107,26,.22); flex: none;
+  }
+  .note i { flex: 1; height: 1px; background: linear-gradient(90deg, var(--orange), var(--line)); }
+  .note b { font-weight: 400; background: var(--bg); padding: 0.3rem 0.5rem; border: 1px solid var(--line); white-space: nowrap; }
+  .note b em { font-style: normal; color: var(--orange); }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; grid-template-areas: "copy" "stage" "facts"; grid-template-rows: auto; min-height: 0; }
+    .copy { padding-top: 2.5rem; }
+    .nav-links { display: none; }
+    .stage { margin-top: 1rem; }
+    .facts { margin-top: 0; }
+    .note { font-size: 0.68rem; }
+  }
+  @media (max-width: 420px) {
+    .cta { flex: 1 0 100%; justify-content: space-between; }
+    .square { flex: 1; width: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cursor { animation: none; }
+    .note { transition: none; }
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+  <header class="nav">
+    <a class="logo" href="/"><span>way</span>hacks27</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#about">About</a>
+      <a href="#sponsors">Sponsors</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </header>
+
+  <main class="hero">
+    <div class="copy">
+      <h1>
+        Wayland's hackathon for
+        <span class="typed" aria-hidden="true"><span id="word">builders</span><span class="cursor"></span></span>
+        <span class="sr-only">builders, first-timers, designers, tinkerers and dreamers</span>
+      </h1>
+      <p class="lede">A weekend in the middle of town for building something real. Come solo or bring a team. No experience needed.</p>
+
+      <div class="bar">
+        <a class="cta" href="#register">
+          Register for wayhacks27
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+        <a class="square" href="#instagram" aria-label="wayhacks27 on Instagram">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>
+        </a>
+        <a class="square" href="#discord" aria-label="wayhacks27 on Discord">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.042-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        </a>
+        <a class="square" href="#github" aria-label="wayhacks27 on GitHub">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        </a>
+        <a class="square" href="#email" aria-label="Email the wayhacks27 team">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="m3.5 6 8.5 7 8.5-7"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <dl class="facts">
+      <dt>where</dt><dd>Wayland Town Center, MA</dd>
+      <dt>when</dt><dd>Dates coming soon</dd>
+      <dt>who</dt><dd>Anyone who builds</dd>
+      <dt>cost</dt><dd>Free</dd>
+    </dl>
+
+    <div class="stage" id="stage">
+      <canvas id="church" role="img" aria-label="The church at Wayland Town Center, drawn in text characters"></canvas>
+      <div class="note" id="note-belfry" aria-hidden="true"><i></i><b>42.36° N, 71.36° W</b></div>
+      <div class="note" id="note-clock" aria-hidden="true"><i></i><b>town clock <em id="clock">--:--:--</em></b></div>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Typed headline word ---------- */
+  const words = ['builders', 'first-timers', 'designers', 'tinkerers', 'dreamers'];
+  const wordEl = document.getElementById('word');
+  if (!reduceMotion) {
+    let wi = 0, ci = words[0].length, deleting = true;
+    const tick = () => {
+      if (deleting) {
+        ci--;
+        wordEl.textContent = words[wi].slice(0, ci);
+        if (ci === 0) { deleting = false; wi = (wi + 1) % words.length; }
+        setTimeout(tick, 45);
+      } else {
+        ci++;
+        wordEl.textContent = words[wi].slice(0, ci);
+        if (ci === words[wi].length) { deleting = true; setTimeout(tick, 2400); }
+        else setTimeout(tick, 85);
+      }
+    };
+    setTimeout(tick, 2600);
+  }
+
+  /* ---------- Live time in Wayland, on the church's clock ---------- */
+  const clockEl = document.getElementById('clock');
+  const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  const updateClock = () => { clockEl.textContent = fmt.format(new Date()); };
+  updateClock(); setInterval(updateClock, 1000);
+
+  /* ---------- ASCII church ---------- */
+  const canvas = document.getElementById('church');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const RAMP = '.:-=+*#%@';          // light wall → dark window
+  const GLITCH = '01<>/\\{}[]#$%&*+=?';
+  const CROP = { x: 680, y: 110, w: 690, h: 1190 };   // the church within the photo
+  const VISIBLE = 0.86;                                // draw this much of the height; the rest has faded out
+  const FEATURES = { belfry: [1000, 470], clock: [1000, 660] };   // photo coordinates
+
+  function loadImage(src) {
+    return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  }
+
+  // Turn the photo into a grid of characters: keep only the white building,
+  // pick a character by brightness, and use line characters along strong edges.
+  function buildGrid(img, cols) {
+    const rows = Math.round(cols * (CROP.h / CROP.w) * 0.6 / 1.0) ;  // cells are 0.6 wide : 1 tall
+    const c = document.createElement('canvas');
+    c.width = cols; c.height = rows;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, CROP.x, CROP.y, CROP.w, CROP.h, 0, 0, cols, rows);
+    const d = g.getImageData(0, 0, cols, rows).data;
+
+    const lum = new Float32Array(cols * rows);
+    const solid = new Uint8Array(cols * rows);
+    for (let i = 0; i < cols * rows; i++) {
+      const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2];
+      const raw = (0.299 * r + 0.587 * gg + 0.114 * b) / 255;
+      // The white paint reads as a shaded blue-grey: only slightly bluer than it is red.
+      // Sky is far bluer, trees and grass are redder, cars and shadows are too dark.
+      const blueLead = b - r;
+      solid[i] = (blueLead > -10 && blueLead < 64 && raw > 0.26) ? 1 : 0;
+      lum[i] = Math.min(1, Math.max(0, (raw - 0.14) / 0.3));    // stretch so painted walls read light
+    }
+
+    // Keep only the church: shrink the mask by one cell (which cuts thin branches loose),
+    // flood-fill from a point on the front wall, then grow it back by one cell.
+    const N = cols * rows;
+    const eroded = new Uint8Array(N);
+    for (let y = 1; y < rows - 1; y++) for (let x = 1; x < cols - 1; x++) {
+      const i = y * cols + x;
+      eroded[i] = solid[i] && solid[i - 1] && solid[i + 1] && solid[i - cols] && solid[i + cols] ? 1 : 0;
+    }
+    let seed = Math.round((1100 - CROP.y) / CROP.h * rows) * cols + Math.round((930 - CROP.x) / CROP.w * cols);
+    for (let k = 0; k < 400 && !eroded[seed]; k++) seed += (k % 2 ? 1 : cols);   // nudge onto the wall
+    const comp = new Uint8Array(N);
+    const stack = [seed]; comp[seed] = 1;
+    while (stack.length) {
+      const i = stack.pop(), x = i % cols;
+      for (const j of [i - 1, i + 1, i - cols, i + cols]) {
+        if (j < 0 || j >= N || comp[j] || !eroded[j]) continue;
+        if ((j === i - 1 && x === 0) || (j === i + 1 && x === cols - 1)) continue;
+        comp[j] = 1; stack.push(j);
+      }
+    }
+    const body = new Uint8Array(N);
+    for (let i = 0; i < N; i++) {
+      if (!comp[i]) continue;
+      for (const j of [i, i - 1, i + 1, i - cols, i + cols]) if (j >= 0 && j < N && solid[j]) body[j] = 1;
+    }
+    // Fill each row between its outermost church pixels so windows and the clock stay in.
+    const inside = new Uint8Array(N);
+    let top = -1, topL = 0, topR = 0;
+    for (let y = 0; y < rows; y++) {
+      let L = -1, R = -1;
+      for (let x = 0; x < cols; x++) if (body[y * cols + x]) { if (L < 0) L = x; R = x; }
+      if (L >= 0 && R > L) {
+        for (let x = L; x <= R; x++) inside[y * cols + x] = 1;
+        if (top < 0) { top = y; topL = L; topR = R; }
+      }
+    }
+    // Belfry, dome and weathervane: climb up from the top of the tower, one row at a time,
+    // keeping anything that isn't sky and stays within a cell of the row below.
+    if (top > 0) {
+      let pL = topL, pR = topR;
+      for (let y = top - 1; y >= 0; y--) {
+        let L = -1, R = -1;
+        for (let x = Math.max(0, pL - 1); x <= Math.min(cols - 1, pR + 1); x++) {
+          const k = (y * cols + x) * 4;
+          const notSky = d[k + 2] - d[k] < 72;
+          if (notSky) { if (L < 0) L = x; R = x; }
+        }
+        if (L < 0) break;
+        for (let x = L; x <= R; x++) inside[y * cols + x] = 1;
+        pL = L; pR = R;
+      }
+    }
+
+    const chars = new Array(cols * rows).fill(' ');
+    const level = new Float32Array(cols * rows);
+    const at = (x, y) => lum[Math.min(rows - 1, Math.max(0, y)) * cols + Math.min(cols - 1, Math.max(0, x))];
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const i = y * cols + x;
+        if (!inside[i]) continue;
+        const gx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
+        const gy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
+        const mag = Math.hypot(gx, gy);
+        const edgeOut = !inside[i - 1] || !inside[i + 1] || !inside[i - cols] || !inside[i + cols];
+        if (mag > 0.55 || edgeOut) {
+          // Edge: choose a stroke that follows the edge direction.
+          const ang = Math.atan2(gy, gx);
+          const a = ((ang * 180 / Math.PI) + 180) % 180;      // 0..180
+          let ch;
+          if (a < 22.5 || a >= 157.5) ch = '|';
+          else if (a < 67.5) ch = '\\';
+          else if (a < 112.5) ch = '-';
+          else ch = '/';
+          if (edgeOut && mag <= 0.55) ch = (x > 0 && !inside[i - 1]) || !inside[i + 1] ? '|' : '_';
+          chars[i] = ch;
+          level[i] = 1;
+        } else {
+          const dark = 1 - lum[i];
+          const k = Math.min(RAMP.length - 1, Math.floor(Math.pow(dark, 0.9) * RAMP.length * 1.15));
+          chars[i] = RAMP[k];
+          level[i] = 0.32 + 0.68 * (k / (RAMP.length - 1));
+        }
+      }
+    }
+    // Drop empty rows above the spire so the drawing starts right at the top.
+    let first = 0;
+    while (first < rows && chars.slice(first * cols, (first + 1) * cols).every(ch => ch === ' ')) first++;
+    return {
+      cols, rows: rows - first, fullRows: rows, first,
+      chars: chars.slice(first * cols),
+      level: level.slice(first * cols),
+    };
+  }
+
+
+  let img = null, grid = null;
+  let cellW, cellH, fontPx, offX, drawRows, dpr;
+  let still = null;               // the finished drawing, kept on an offscreen canvas
+  let startTime = 0, revealing = true, dirty = true;
+  const mouse = { x: 0, y: 0, inside: false };
+
+  // Fade toward the bottom and the lower left, like an old print dissolving.
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  function fadeAt(x, y) {
+    const t = (y / grid.rows - 0.6) / 0.28 + (1 - x / grid.cols) * 0.3 - 0.1;
+    const k = Math.min(1, Math.max(0, t));
+    return 1 - k * k * (3 - 2 * k);
+  }
+
+  const LIGHT = '217,215,208', ORANGE = '255,107,26';
+  function styleFor(ch, lv, f) {
+    const rgb = '#%@'.includes(ch) ? ORANGE : LIGHT;
+    return `rgba(${rgb},${((0.42 + 0.58 * lv) * (0.15 + 0.85 * f)).toFixed(3)})`;
+  }
+
+  function layout() {
+    if (!img) return;
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    const stacked = innerWidth <= 900;
+    const cssW = stage.clientWidth;
+    const cols = stacked ? (cssW < 520 ? 120 : 150) : 170;
+    grid = buildGrid(img, cols);
+    drawRows = Math.ceil(grid.rows * VISIBLE);
+    const byWidth = cssW / (cols * 0.6);
+    const availH = innerHeight - stage.getBoundingClientRect().top - scrollY - 24;
+    const byHeight = stacked ? Infinity : availH / (drawRows * 0.92);
+    fontPx = Math.max(3.5, Math.min(9, byWidth, byHeight));
+    cellW = fontPx * 0.6; cellH = fontPx;
+    const cssH = drawRows * cellH;
+    canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+    canvas.style.height = cssH + 'px';
+    offX = Math.round((cssW - cols * cellW) / 2);
+
+    // Pre-render the finished drawing once.
+    still = document.createElement('canvas');
+    still.width = canvas.width; still.height = canvas.height;
+    const s = still.getContext('2d');
+    s.setTransform(dpr, 0, 0, dpr, 0, 0);
+    s.font = `500 ${fontPx}px ${MONO}`;
+    s.textBaseline = 'top';
+    for (let y = 0; y < drawRows; y++) for (let x = 0; x < cols; x++) {
+      const i = y * cols + x, ch = grid.chars[i];
+      if (ch === ' ') continue;
+      const f = fadeAt(x, y);
+      if (hash(x, y) > f * 1.12) continue;              // dither the fade by dropping characters
+      s.fillStyle = styleFor(ch, grid.level[i], f);
+      s.fillText(ch, offX + x * cellW, y * cellH);
+    }
+    placeNotes();
+    dirty = true;
+  }
+
+  function placeNotes() {
+    const top = parseFloat(getComputedStyle(stage).paddingTop);
+    for (const [name, [px, py]] of Object.entries(FEATURES)) {
+      const gx = (px - CROP.x) / CROP.w * grid.cols;
+      const gy = (py - CROP.y) / CROP.h * grid.fullRows - grid.first;
+      const el = document.getElementById('note-' + name);
+      el.style.left = (offX + gx * cellW) + 'px';
+      el.style.top = (top + gy * cellH) + 'px';
+    }
+  }
+
+  function draw(now) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const p = revealing ? Math.min(1, (now - startTime) / 1500) : 1;
+    if (p < 1) {
+      // The church types itself in from the ground up.
+      const front = drawRows * (1 - p);
+      const sy = Math.max(0, Math.floor(front + 2)) * cellH * dpr;
+      ctx.drawImage(still, 0, sy, still.width, still.height - sy, 0, sy, still.width, still.height - sy);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.font = `500 ${fontPx}px ${MONO}`;
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = `rgba(${ORANGE},0.9)`;
+      for (let y = Math.max(0, Math.floor(front - 2)); y < Math.min(drawRows, front + 2); y++) {
+        for (let x = 0; x < grid.cols; x++) {
+          if (grid.chars[y * grid.cols + x] === ' ') continue;
+          ctx.fillText(GLITCH[(Math.random() * GLITCH.length) | 0], offX + x * cellW, y * cellH);
+        }
+      }
+      return;
+    }
+    if (revealing) { revealing = false; document.querySelectorAll('.note').forEach(n => n.classList.add('show')); }
+    ctx.drawImage(still, 0, 0);
+    if (!mouse.inside || reduceMotion) return;
+    // Near the cursor, characters flicker to orange.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = `500 ${fontPx}px ${MONO}`;
+    ctx.textBaseline = 'top';
+    const R = 9, cx = (mouse.x - offX) / cellW, cy = mouse.y / cellH;
+    for (let y = Math.floor(cy - R); y <= Math.ceil(cy + R); y++) {
+      if (y < 0 || y >= drawRows) continue;
+      for (let x = Math.floor(cx - R * 1.7); x <= Math.ceil(cx + R * 1.7); x++) {
+        if (x < 0 || x >= grid.cols) continue;
+        const i = y * grid.cols + x;
+        if (grid.chars[i] === ' ') continue;
+        const d = Math.hypot((x - cx) / 1.7, y - cy) / R;
+        if (d > 1) continue;
+        const px = offX + x * cellW, py = y * cellH;
+        ctx.fillStyle = '#1c1c1b';
+        ctx.fillRect(px, py, cellW + 0.4, cellH + 0.4);
+        const ch = Math.random() < (1 - d) * 0.35 ? GLITCH[(Math.random() * GLITCH.length) | 0] : grid.chars[i];
+        ctx.fillStyle = `rgba(${ORANGE},${(0.5 + 0.5 * (1 - d)).toFixed(3)})`;
+        ctx.fillText(ch, px, py);
+      }
+    }
+  }
+
+  let visible = true;
+  function frame(now) {
+    if (grid && visible && (revealing || mouse.inside || dirty)) { draw(now); dirty = false; }
+    requestAnimationFrame(frame);
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.inside = true;
+  });
+  canvas.addEventListener('pointerleave', () => { mouse.inside = false; dirty = true; });
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; dirty = true; }).observe(canvas);
+  let resizeTimer;
+  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 120); });
+
+  Promise.all([
+    loadImage('assets/church.jpg'),
+    document.fonts.load(`500 10px ${MONO}`).catch(() => {}),
+  ]).then(([i]) => {
+    img = i;
+    layout();
+    startTime = performance.now();
+    revealing = !reduceMotion;
+    if (!revealing) document.querySelectorAll('.note').forEach(n => n.classList.add('show'));
+    requestAnimationFrame(frame);
+  });
+})();
+</script>
+</body>
+</html>

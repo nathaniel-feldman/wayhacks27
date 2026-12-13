@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wayhacks27</title>
+<meta name="description" content="wayhacks27">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,24,500,50;1,24,400,50&display=swap" rel="stylesheet">
+<style>
+  :root { --space: #04060b; --white: #efece8; }
+  html, body { margin: 0; height: 100%; background: var(--space); color: var(--white); }
+  body { overflow: hidden; font-family: "Fraunces", Georgia, serif; }
+  #scene {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    cursor: grab; touch-action: none;
+    opacity: 0; transition: opacity 1.6s ease;
+  }
+  #scene.ready { opacity: 1; }
+  #scene.dragging { cursor: grabbing; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: reduce) { #scene { transition: none; } }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<h1 class="sr-only">wayhacks27</h1>
+<canvas id="scene" role="img" aria-label="A planet made from the Wayland town seal, ringed like Saturn by bands of the word wayhacks27"></canvas>
+
+<script type="module">
+import * as THREE from 'three';
+
+const canvas = document.getElementById('scene');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const WAY_ORANGE = '#f0883e';
+const TEXT_WHITE = '#efece8';
+
+/* Rings made of text, lying flat around the planet like Saturn's.
+   Each band is one row of "wayhacks27" repeated around the circle.
+   r = distance from the planet's center, h = letter size (both in planet radii). */
+const RINGS_IN = 1.25;
+const RINGS_OUT = 2.2;
+const TEXT_RINGS = [
+  { r: 1.33,  h: 0.075, alpha: 0.42 },
+  { r: 1.47,  h: 0.14,  alpha: 0.7  },
+  { r: 1.735, h: 0.30,  alpha: 1.0  },   // the main band
+  { r: 1.99,  h: 0.12,  alpha: 0.6  },
+  { r: 2.13,  h: 0.07,  alpha: 0.38 },
+];
+const TILT = new THREE.Euler(0.48, 0, -0.18);   // ring plane, tipped toward the viewer
+const RING_SPIN = 0.05;                          // rad/s
+
+/* ---------- Renderer, scene, camera ---------- */
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setClearColor(0x04060b, 1);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
+const LIGHT_DIR = new THREE.Vector3(-0.55, 0.45, 0.7).normalize();
+
+/* ---------- Seal → ink mask texture ----------
+   Finds the blue seal in the photo, crops a square around its circle, and keeps
+   only the blue ink (which also drops the grey stock-photo watermarks). */
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+async function makeSealTexture() {
+  const img = await loadImage('seal.jpg');
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const src = document.createElement('canvas');
+  src.width = w; src.height = h;
+  const sg = src.getContext('2d', { willReadFrequently: true });
+  sg.drawImage(img, 0, 0);
+  const px = sg.getImageData(0, 0, w, h).data;
+
+  let minX = w, minY = h, maxX = 0, maxY = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (px[i + 2] - px[i] > 70 && px[i + 2] > 110) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+  }
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const radius = Math.max(maxX - minX, maxY - minY) / 2 + 2;
+
+  const size = Math.min(2048, renderer.capabilities.maxTextureSize);
+  const out = document.createElement('canvas');
+  out.width = out.height = size;
+  const og = out.getContext('2d', { willReadFrequently: true });
+  og.fillStyle = '#fff';
+  og.fillRect(0, 0, size, size);
+  og.drawImage(src, cx - radius, cy - radius, radius * 2, radius * 2, 0, 0, size, size);
+
+  const data = og.getImageData(0, 0, size, size);
+  const d = data.data;
+  for (let i = 0; i < d.length; i += 4) {
+    let ink = (d[i + 2] - d[i] - 18) / 95;
+    ink = Math.max(0, Math.min(1, ink));
+    d[i] = d[i + 1] = d[i + 2] = Math.round(ink * 255); d[i + 3] = 255;
+  }
+  og.putImageData(data, 0, 0);
+
+  const tex = new THREE.CanvasTexture(out);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  return tex;
+}
+
+/* ---------- Text rings texture ----------
+   A strip unrolled from the ring: x runs around the circle, y runs from the inner
+   edge (top) to the outer edge (bottom). Letters' tops face the planet, so the near
+   side of the ring reads the right way up. Each row is squeezed horizontally to
+   undo the stretch of its own circumference, so letters keep their true shape. */
+async function makeTextRingsTexture() {
+  try {
+    await Promise.all([
+      document.fonts.load('500 160px "Fraunces"'),
+      document.fonts.load('italic 400 160px "Fraunces"'),
+    ]);
+  } catch (e) {}
+  const W = Math.min(8192, renderer.capabilities.maxTextureSize);
+  const H = 1024;
+  const ppu = H / (RINGS_OUT - RINGS_IN);           // pixels per planet radius, across the ring
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.textBaseline = 'alphabetic';
+  g.textAlign = 'left';
+
+  for (const row of TEXT_RINGS) {
+    const fontPx = row.h * ppu;
+    const parts = [
+      { text: 'way',     color: WAY_ORANGE, font: `italic 400 ${fontPx}px "Fraunces", Georgia, serif`, after: fontPx * 0.06 },
+      { text: 'hacks27', color: TEXT_WHITE, font: `500 ${fontPx}px "Fraunces", Georgia, serif`,        after: 0 },
+    ];
+    let wordPx = 0, asc = 0, desc = 0;
+    for (const p of parts) {
+      g.font = p.font;
+      const m = g.measureText(p.text);
+      wordPx += m.width + p.after;
+      asc = Math.max(asc, m.actualBoundingBoxAscent);
+      desc = Math.max(desc, m.actualBoundingBoxDescent);
+    }
+    const circumference = 2 * Math.PI * row.r;
+    const repeats = Math.max(1, Math.floor(circumference / ((wordPx / ppu) * 1.12)));
+    const squeeze = (W / circumference) / ppu;      // horizontal px per unit ÷ vertical px per unit
+    const slot = W / repeats;
+    const yCenter = (row.r - RINGS_IN) * ppu;
+    const baseline = yCenter + (asc - desc) / 2;
+
+    g.save();
+    g.globalAlpha = row.alpha;
+    for (let i = 0; i < repeats; i++) {
+      g.save();
+      g.translate(slot * (i + 0.5), baseline);
+      g.scale(squeeze, 1);
+      let x = -wordPx / 2;
+      for (const p of parts) {
+        g.font = p.font;
+        g.fillStyle = p.color;
+        g.fillText(p.text, x, 0);
+        x += g.measureText(p.text).width + p.after;
+      }
+      g.restore();
+    }
+    g.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.NoColorSpace;     // pass colors straight through so the orange matches its hex
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  return tex;
+}
+
+/* Shared GLSL: polar lookup into the text strip, for a point in the ring's own plane. */
+const RING_LOOKUP = /* glsl */`
+  uniform sampler2D ringMap;
+  uniform float rIn;
+  uniform float rOut;
+  vec2 ringUv(vec2 p) {
+    float a = atan(p.y, p.x);
+    return vec2(a / 6.28318531 + 0.5, 1.0 - (length(p) - rIn) / (rOut - rIn));
+  }
+`;
+
+/* ---------- Planet ----------
+   The seal is projected straight onto the front hemisphere (and, reading
+   correctly, onto the back one), so from the front it looks exactly like the seal,
+   wrapped on a lit sphere. */
+const planetMat = new THREE.ShaderMaterial({
+  uniforms: {
+    map: { value: null },
+    ringMap: { value: null },
+    rIn: { value: RINGS_IN },
+    rOut: { value: RINGS_OUT },
+    ringInv: { value: new THREE.Matrix4() },
+    ringN: { value: new THREE.Vector3(0, 1, 0) },
+    lightDir: { value: LIGHT_DIR.clone() },
+    body: { value: new THREE.Color(0x0e121b) },
+    inkColor: { value: new THREE.Color(0xf4f6fa) },
+  },
+  vertexShader: /* glsl */`
+    varying vec3 vObjN;
+    varying vec3 vWorldN;
+    varying vec3 vViewDir;
+    varying vec3 vWorldPos;
+    void main() {
+      vObjN = normal;
+      vWorldN = normalize(mat3(modelMatrix) * normal);
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      vViewDir = normalize(cameraPosition - wp.xyz);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform sampler2D map;
+    uniform vec3 lightDir;
+    uniform vec3 body;
+    uniform vec3 inkColor;
+    uniform mat4 ringInv;
+    uniform vec3 ringN;
+    varying vec3 vObjN;
+    varying vec3 vWorldN;
+    varying vec3 vViewDir;
+    varying vec3 vWorldPos;
+    ${RING_LOOKUP}
+    void main() {
+      vec3 n = normalize(vObjN);
+      vec2 uv = n.z >= 0.0
+        ? vec2(0.5 + n.x * 0.5, 0.5 + n.y * 0.5)
+        : vec2(0.5 - n.x * 0.5, 0.5 + n.y * 0.5);
+      float ink = texture2D(map, uv).r;
+
+      vec3 N = normalize(vWorldN);
+      vec3 V = normalize(vViewDir);
+      float diff = max(dot(N, lightDir), 0.0);
+      float lit = 0.08 + 0.92 * smoothstep(-0.15, 1.0, diff);
+
+      vec3 base = body * (0.55 + 0.9 * lit);
+      vec3 lines = inkColor * (0.18 + 0.82 * lit);
+      vec3 col = mix(base, lines, ink);
+
+      // Shadows of the text rings: follow the light back to the ring plane.
+      float denom = dot(lightDir, ringN);
+      if (abs(denom) > 1e-3) {
+        float t = -dot(vWorldPos, ringN) / denom;
+        if (t > 0.0) {
+          vec2 local = (ringInv * vec4(vWorldPos + t * lightDir, 1.0)).xy;
+          float r = length(local);
+          if (r > rIn && r < rOut) {
+            float shade = texture2D(ringMap, ringUv(local)).a;
+            col *= 1.0 - 0.75 * shade * smoothstep(0.0, 0.2, diff);
+          }
+        }
+      }
+
+      vec3 H = normalize(lightDir + V);
+      col += vec3(0.9, 0.93, 1.0) * pow(max(dot(N, H), 0.0), 40.0) * 0.18;
+
+      float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+      col += vec3(0.85, 0.9, 1.0) * rim * (0.12 + 0.35 * lit);
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+});
+
+const planetGroup = new THREE.Group();
+planetGroup.rotation.z = 0.12;
+scene.add(planetGroup);
+const planet = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), planetMat);
+planetGroup.add(planet);
+
+const atmosphere = new THREE.Mesh(
+  new THREE.SphereGeometry(1.09, 96, 64),
+  new THREE.ShaderMaterial({
+    uniforms: { lightDir: { value: LIGHT_DIR.clone() } },
+    vertexShader: /* glsl */`
+      varying vec3 vN; varying vec3 vV;
+      void main() {
+        vN = normalize(mat3(modelMatrix) * normal);
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vV = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */`
+      uniform vec3 lightDir;
+      varying vec3 vN; varying vec3 vV;
+      void main() {
+        float d = abs(dot(normalize(vN), normalize(vV)));
+        float f = pow(smoothstep(0.0, 0.4, d), 2.2);
+        float side = 0.3 + 0.7 * max(dot(normalize(vN), lightDir) + 0.3, 0.0);
+        gl_FragColor = vec4(vec3(0.82, 0.88, 1.0), f * 0.38 * side);
+      }
+    `,
+    side: THREE.BackSide,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  })
+);
+scene.add(atmosphere);
+
+/* ---------- Text rings ---------- */
+const ringTilt = new THREE.Group();
+ringTilt.rotation.copy(TILT);
+scene.add(ringTilt);
+
+const ringsMat = new THREE.ShaderMaterial({
+  uniforms: {
+    ringMap: { value: null },
+    rIn: { value: RINGS_IN },
+    rOut: { value: RINGS_OUT },
+    lightDir: { value: LIGHT_DIR.clone() },
+    ringN: { value: new THREE.Vector3(0, 1, 0) },
+  },
+  vertexShader: /* glsl */`
+    varying vec2 vLocal;
+    varying vec3 vWorldPos;
+    void main() {
+      vLocal = position.xy;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform vec3 lightDir;
+    uniform vec3 ringN;
+    varying vec2 vLocal;
+    varying vec3 vWorldPos;
+    ${RING_LOOKUP}
+    void main() {
+      vec2 uv = ringUv(vLocal);
+      // atan() jumps at one point of the circle; take derivatives from a copy
+      // whose jump is elsewhere, so mipmapping doesn't draw a seam.
+      float u2 = fract(uv.x + 0.5);
+      float dxu = abs(dFdx(uv.x)) < abs(dFdx(u2)) ? dFdx(uv.x) : dFdx(u2);
+      float dyu = abs(dFdy(uv.x)) < abs(dFdy(u2)) ? dFdy(uv.x) : dFdy(u2);
+      vec4 t = textureGrad(ringMap, uv, vec2(dxu, dFdx(uv.y)), vec2(dyu, dFdy(uv.y)));
+      if (t.a < 0.01) discard;
+
+      // The planet's shadow across the rings.
+      float s = -dot(vWorldPos, lightDir);
+      float shadow = 0.0;
+      if (s > 0.0) {
+        float miss = length(vWorldPos + s * lightDir);
+        shadow = 1.0 - smoothstep(0.96, 1.02, miss);
+      }
+      float light = 0.7 + 0.3 * abs(dot(ringN, lightDir));
+      vec3 col = t.rgb * light * (1.0 - 0.85 * shadow);
+      gl_FragColor = vec4(col, t.a);
+    }
+  `,
+  side: THREE.DoubleSide,
+  transparent: true,
+  depthWrite: false,
+});
+const rings = new THREE.Mesh(new THREE.RingGeometry(RINGS_IN, RINGS_OUT, 512, 4), ringsMat);
+rings.rotation.x = -Math.PI / 2;     // lay the disc flat in the tilted plane
+ringTilt.add(rings);
+
+/* ---------- Stars ---------- */
+{
+  const count = 1800;
+  const pos = new Float32Array(count * 3);
+  const size = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2;
+    const r = 40 + Math.random() * 60;
+    const s = Math.sqrt(1 - u * u);
+    pos[i * 3] = r * s * Math.cos(th);
+    pos[i * 3 + 1] = r * u;
+    pos[i * 3 + 2] = r * s * Math.sin(th) - 20;
+    size[i] = Math.random() < 0.06 ? 2.6 : 0.6 + Math.random() * 1.2;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('size', new THREE.BufferAttribute(size, 1));
+  scene.add(new THREE.Points(geo, new THREE.ShaderMaterial({
+    uniforms: { pr: { value: renderer.getPixelRatio() } },
+    vertexShader: /* glsl */`
+      attribute float size; uniform float pr; varying float vA;
+      void main() {
+        vA = clamp(size / 2.6, 0.25, 1.0);
+        gl_PointSize = size * pr;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */`
+      varying float vA;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        gl_FragColor = vec4(vec3(0.95, 0.97, 1.0), smoothstep(0.5, 0.0, d) * vA);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+  })));
+}
+
+/* ---------- Sizing ---------- */
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+  const needH = 2.1 / Math.tan(halfFov);
+  const needW = 2.55 / (Math.tan(halfFov) * camera.aspect);
+  camera.userData.dist = Math.max(needH, needW);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+/* ---------- Interaction: drag to spin, gentle parallax ---------- */
+let spinVel = reduceMotion ? 0 : 0.08;
+const idleSpin = spinVel;
+let dragging = false, lastX = 0, lastT = 0;
+const pointer = { x: 0, y: 0 };
+
+canvas.addEventListener('pointerdown', (e) => {
+  dragging = true; lastX = e.clientX; lastT = performance.now();
+  canvas.setPointerCapture(e.pointerId);
+  canvas.classList.add('dragging');
+});
+canvas.addEventListener('pointermove', (e) => {
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = (e.clientY / innerHeight) * 2 - 1;
+  if (!dragging) return;
+  const now = performance.now();
+  const dx = e.clientX - lastX;
+  planet.rotation.y += dx * 0.006;
+  spinVel = (dx * 0.006) / Math.max((now - lastT) / 1000, 0.016);
+  lastX = e.clientX; lastT = now;
+});
+const endDrag = () => { dragging = false; canvas.classList.remove('dragging'); };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+/* ---------- Loop ---------- */
+const clock = new THREE.Clock();
+const camPos = new THREE.Vector3();
+const ringNormal = new THREE.Vector3();
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (!dragging) {
+    spinVel += (idleSpin - spinVel) * Math.min(dt * 1.5, 1);
+    planet.rotation.y += spinVel * dt;
+  }
+  if (!reduceMotion) rings.rotation.z += RING_SPIN * dt;   // spin the text around the planet
+
+  // Keep the shadow math in step with the rings' current position.
+  rings.updateMatrixWorld(true);
+  planetMat.uniforms.ringInv.value.copy(rings.matrixWorld).invert();
+  ringNormal.set(0, 0, 1).transformDirection(rings.matrixWorld);
+  planetMat.uniforms.ringN.value.copy(ringNormal);
+  ringsMat.uniforms.ringN.value.copy(ringNormal);
+
+  camPos.set(pointer.x * 0.35, -pointer.y * 0.25 + 0.15, camera.userData.dist);
+  camera.position.lerp(camPos, reduceMotion ? 1 : Math.min(dt * 2.5, 1));
+  camera.lookAt(0, 0, 0);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+const [sealTex, ringTex] = await Promise.all([makeSealTexture(), makeTextRingsTexture()]);
+planetMat.uniforms.map.value = sealTex;
+planetMat.uniforms.ringMap.value = ringTex;
+ringsMat.uniforms.ringMap.value = ringTex;
+camera.position.set(0, 0.15, camera.userData.dist);
+planet.rotation.y = -0.35;
+requestAnimationFrame(() => canvas.classList.add('ready'));
+frame();
+</script>
+</body>
+</html>
