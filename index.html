@@ -126,6 +126,7 @@
   /* The venue sits under the church */
   .venue {
     position: absolute; z-index: 1; transform: translateX(-50%); margin: 0; text-align: center;
+    background: var(--bg); border: 1px solid var(--line); padding: 0.65rem 1.1rem;
     font-size: 1rem; line-height: 1.45; white-space: nowrap;
   }
   .venue b { font-weight: 500; }
@@ -437,14 +438,15 @@
     const cols = stacked ? (cssW < 520 ? 120 : 150) : 170;
     grid = buildGrid(img, cols);
     drawRows = Math.ceil(grid.rows * VISIBLE);
-    const byWidth = (stacked ? cssW : cssW * 0.48) / (cols * 0.6);
-    const byHeight = stacked ? Infinity : (stage.clientHeight - canvas.offsetTop - 84) / drawRows;
-    fontPx = Math.max(3.5, Math.min(9, byWidth, byHeight));
+    // Oversized on purpose: the church runs off the right and bottom edges.
+    fontPx = stacked
+      ? (cssW * 1.45) / (cols * 0.6)
+      : Math.max(4, Math.min(13, (stage.clientHeight - canvas.offsetTop) * 1.5 / drawRows));
     cellW = fontPx * 0.6; cellH = fontPx;
     const cssH = drawRows * cellH;
     canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
     canvas.style.height = cssH + 'px';
-    offX = Math.round((stacked ? cssW / 2 : cssW * 0.74) - cols * cellW / 2);
+    offX = Math.round((stacked ? cssW * 0.64 : cssW * 0.86) - cols * cellW / 2);
 
     shown = new Uint8Array(cols * drawRows);
     edge = []; edgeAt = 0; sparks = []; drift = [];
@@ -474,10 +476,17 @@
   }
 
   function placeLabels() {
+    // The venue sits on the church near the bottom edge, centred under the tower where it fits.
     const venue = document.getElementById('venue'), top = canvas.offsetTop;
-    venue.style.left = (offX + grid.cols * cellW / 2) + 'px';
-    venue.style.top = (top + drawRows * cellH + 10) + 'px';
-    if (isStacked()) hero.style.minHeight = (top + drawRows * cellH + venue.offsetHeight + 40) + 'px';
+    const w = stage.clientWidth, vw = venue.offsetWidth, vh = venue.offsetHeight;
+    let bottom;
+    if (isStacked()) {
+      bottom = Math.round(top + drawRows * cellH * 0.8);      // cut the church off here
+      hero.style.minHeight = bottom + 'px';
+    } else bottom = stage.clientHeight;
+    const cx = offX + grid.cols * cellW / 2;
+    venue.style.left = Math.min(Math.max(cx, vw / 2 + 16), w - vw / 2 - 16) + 'px';
+    venue.style.top = (bottom - vh - 28) + 'px';
   }
 
   function paintCell(x, y) {
