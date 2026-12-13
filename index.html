@@ -929,7 +929,7 @@
     drawRows = Math.ceil(grid.rows * VISIBLE);
     // Centred, a little taller than the screen so only the faded base runs off the bottom.
     fontPx = stacked
-      ? (cssW * 1.05) / (cols * 0.6)
+      ? Math.min((cssW * 1.2) / (cols * 0.6), (innerHeight * 0.9) / (drawRows * 0.86))   // fills the width, but its visible part never outgrows the screen
       : Math.max(4, Math.min(13, (stage.clientHeight - canvas.offsetTop) * 1.15 / drawRows));
     cellW = fontPx * 0.6; cellH = fontPx;
     const cssH = drawRows * cellH;
@@ -944,11 +944,10 @@
     shown = new Uint8Array(cols * drawRows);
     edge = []; edgeAt = 0; sparks = []; drift = [];
     if (stacked) {
-      // Spire behind the copy; the clock lands just below the buttons.
+      // The whole church sits below the buttons, nothing drawn behind the text.
       const bar = document.querySelector('.copy .bar');
       const barBottom = bar.getBoundingClientRect().bottom - hero.getBoundingClientRect().top;
-      const clockTop = ((610 - CROP.y) / CROP.h * grid.fullRows - grid.first) * cellH;
-      canvas.style.top = Math.max(0, Math.round(barBottom + 24 - clockTop)) + 'px';
+      canvas.style.top = Math.round(barBottom + 28) + 'px';
     }
     const now = performance.now();
     for (let y = 0; y < drawRows; y++) for (let x = 0; x < cols; x++) {
@@ -983,11 +982,11 @@
     const venue = document.getElementById('venue'), top = canvas.offsetTop;
     if (!isStacked()) { venue.style.left = venue.style.top = ''; return; }
     const w = stage.clientWidth, vw = venue.offsetWidth, vh = venue.offsetHeight;
-    const bottom = Math.round(top + drawRows * cellH * 0.9);      // cut the church off here
-    hero.style.minHeight = bottom + 'px';
+    const vTop = Math.round(top + drawRows * cellH * 0.86);       // just under the church, where its base fades out
+    hero.style.minHeight = (vTop + vh + 40) + 'px';
     const cx = offX + grid.cols * cellW / 2;
     venue.style.left = Math.min(Math.max(cx, vw / 2 + 16), w - vw / 2 - 16) + 'px';
-    venue.style.top = (bottom - vh - 28) + 'px';
+    venue.style.top = vTop + 'px';
     venue.classList.add('placed');
   }
 
